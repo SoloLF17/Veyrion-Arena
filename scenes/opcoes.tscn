@@ -21,7 +21,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(520, 0)
+custom_minimum_size = Vector2(460, 0)
 layout_mode = 2
 
 [node name="VBox" type="VBoxContainer" parent="Center/Panel"]
@@ -30,115 +30,20 @@ theme_override_constants/separation = 10
 
 [node name="Title" type="Label" parent="Center/Panel/VBox"]
 layout_mode = 2
-text = "OPÇÕES"
+text = "CONFIGURAÇÕES"
 horizontal_alignment = 1
 
 [node name="MenosEfeitos" type="CheckButton" parent="Center/Panel/VBox"]
 layout_mode = 2
 text = "Efeitos reduzidos"
 
-[node name="LblMelhor" type="Label" parent="Center/Panel/VBox"]
+[node name="BtnTela" type="Button" parent="Center/Panel/VBox"]
 layout_mode = 2
-text = "Formato da partida"
+text = "Tela..."
 
-[node name="MelhorDe" type="OptionButton" parent="Center/Panel/VBox"]
+[node name="BtnMira" type="Button" parent="Center/Panel/VBox"]
 layout_mode = 2
-
-[node name="LblDificuldade" type="Label" parent="Center/Panel/VBox"]
-layout_mode = 2
-text = "Dificuldade"
-
-[node name="Dificuldade" type="OptionButton" parent="Center/Panel/VBox"]
-layout_mode = 2
-
-[node name="LblJanela" type="Label" parent="Center/Panel/VBox"]
-layout_mode = 2
-text = "Tamanho da tela"
-
-[node name="Janela" type="OptionButton" parent="Center/Panel/VBox"]
-layout_mode = 2
-
-[node name="LblDist" type="Label" parent="Center/Panel/VBox"]
-layout_mode = 2
-text = "Distância da câmera (POV)"
-
-[node name="DistSlider" type="HSlider" parent="Center/Panel/VBox"]
-layout_mode = 2
-min_value = 3.0
-max_value = 14.0
-step = 0.1
-value = 7.0
-
-[node name="DistValue" type="Label" parent="Center/Panel/VBox"]
-layout_mode = 2
-text = "7.0"
-
-[node name="LblCamMode" type="Label" parent="Center/Panel/VBox"]
-layout_mode = 2
-text = "Modo de câmera"
-
-[node name="CamMode" type="OptionButton" parent="Center/Panel/VBox"]
-layout_mode = 2
-
-[node name="LblFov" type="Label" parent="Center/Panel/VBox"]
-layout_mode = 2
-text = "Campo de visão (FOV)"
-
-[node name="FovBox" type="HBoxContainer" parent="Center/Panel/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="FovSlider" type="HSlider" parent="Center/Panel/VBox/FovBox"]
-layout_mode = 2
-size_flags_horizontal = 3
-min_value = 60.0
-max_value = 110.0
-step = 1.0
-value = 75.0
-
-[node name="FovValue" type="Label" parent="Center/Panel/VBox/FovBox"]
-custom_minimum_size = Vector2(40, 0)
-layout_mode = 2
-text = "75"
-
-[node name="LblMira" type="Label" parent="Center/Panel/VBox"]
-layout_mode = 2
-text = "Mira"
-
-[node name="MiraSizeBox" type="HBoxContainer" parent="Center/Panel/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="MiraSizeLabel" type="Label" parent="Center/Panel/VBox/MiraSizeBox"]
-layout_mode = 2
-text = "Tamanho"
-
-[node name="MiraSizeSlider" type="HSlider" parent="Center/Panel/VBox/MiraSizeBox"]
-layout_mode = 2
-size_flags_horizontal = 3
-min_value = 4.0
-max_value = 40.0
-step = 1.0
-value = 12.0
-
-[node name="MiraSizeValue" type="Label" parent="Center/Panel/VBox/MiraSizeBox"]
-custom_minimum_size = Vector2(40, 0)
-layout_mode = 2
-text = "12"
-
-[node name="MiraColorBox" type="HBoxContainer" parent="Center/Panel/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="MiraColorLabel" type="Label" parent="Center/Panel/VBox/MiraColorBox"]
-layout_mode = 2
-text = "Cor"
-
-[node name="MiraColorPicker" type="ColorPickerButton" parent="Center/Panel/VBox/MiraColorBox"]
-custom_minimum_size = Vector2(80, 32)
-layout_mode = 2
-size_flags_horizontal = 3
-color = Color(1, 1, 1, 0.9)
+text = "Mira..."
 
 [node name="BtnControles" type="Button" parent="Center/Panel/VBox"]
 layout_mode = 2

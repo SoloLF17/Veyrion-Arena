@@ -7,14 +7,14 @@ class_name ArenaBuilderTool
 
 @export_group("Layout")
 @export var arena_size: Vector2 = Vector2(28.0, 28.0)
-@export var wall_height: float = 2.5
-@export var wall_thickness: float = 1.0
+@export var wall_height: float = 4.8
+@export var wall_thickness: float = 1.6
 @export var floor_thickness: float = 1.0
 @export var tree_count: int = 5
 
 @export_group("Visual")
 @export var floor_color: Color = Color(0.28, 0.52, 0.28, 1.0) # grama
-@export var wall_color: Color = Color(0.40, 0.36, 0.30, 1.0)  # pedra/terra
+@export var wall_color: Color = Color(0.42, 0.40, 0.38, 1.0)  # pedra de castelo
 @export var trunk_color: Color = Color(0.45, 0.30, 0.18, 1.0)
 @export var leaves_color: Color = Color(0.18, 0.46, 0.22, 1.0)
 @export var accent_color: Color = Color(0.32, 0.62, 0.85, 1.0)
@@ -92,13 +92,40 @@ func _build_walls(parent: Node3D) -> void:
 	var y := wall_height / 2.0
 	var t := wall_thickness
 	var defs := [
-		{"name":"WallNorth","pos":Vector3(0, y, -hz - t/2.0), "size":Vector3(arena_size.x + t*2.0, wall_height, t)},
-		{"name":"WallSouth","pos":Vector3(0, y,  hz + t/2.0), "size":Vector3(arena_size.x + t*2.0, wall_height, t)},
-		{"name":"WallEast", "pos":Vector3( hx + t/2.0, y, 0), "size":Vector3(t, wall_height, arena_size.y + t*2.0)},
-		{"name":"WallWest", "pos":Vector3(-hx - t/2.0, y, 0), "size":Vector3(t, wall_height, arena_size.y + t*2.0)},
+		{"name":"WallNorth","pos":Vector3(0, y, -hz - t/2.0), "size":Vector3(arena_size.x + t*2.0, wall_height, t), "axis":"x", "len":arena_size.x + t*2.0},
+		{"name":"WallSouth","pos":Vector3(0, y,  hz + t/2.0), "size":Vector3(arena_size.x + t*2.0, wall_height, t), "axis":"x", "len":arena_size.x + t*2.0},
+		{"name":"WallEast", "pos":Vector3( hx + t/2.0, y, 0), "size":Vector3(t, wall_height, arena_size.y + t*2.0), "axis":"z", "len":arena_size.y + t*2.0},
+		{"name":"WallWest", "pos":Vector3(-hx - t/2.0, y, 0), "size":Vector3(t, wall_height, arena_size.y + t*2.0), "axis":"z", "len":arena_size.y + t*2.0},
 	]
 	for d in defs:
 		_build_box_static(parent, d["name"], d["pos"], d["size"], _make_wall_material())
+		_build_battlements(parent, d["name"] + "_Merlons", d["pos"], d["size"], d["axis"], d["len"])
+
+func _build_battlements(parent: Node3D, node_name: String, wall_pos: Vector3, wall_size: Vector3, axis: String, length: float) -> void:
+	var merlon_h := 0.9
+	var merlon_w := 0.9
+	var merlon_d := wall_size.z if axis == "x" else wall_size.x
+	var spacing := 1.8
+	var count := int(floor(length / spacing))
+	if count < 2:
+		return
+	var start_offset := - (float(count - 1) * spacing) / 2.0
+	var base_y := wall_pos.y + wall_size.y / 2.0 + merlon_h / 2.0
+	for i in range(count):
+		# alterna merlon/abertura para efeito de ameia
+		if i % 2 == 1:
+			continue
+		var offset := start_offset + float(i) * spacing
+		var pos := wall_pos
+		pos.y = base_y
+		if axis == "x":
+			pos.x = wall_pos.x + offset
+			pos.z = wall_pos.z
+			_build_box_static(parent, "%s_%d" % [node_name, i], pos, Vector3(merlon_w, merlon_h, merlon_d), _make_wall_material())
+		else:
+			pos.z = wall_pos.z + offset
+			pos.x = wall_pos.x
+			_build_box_static(parent, "%s_%d" % [node_name, i], pos, Vector3(merlon_d, merlon_h, merlon_w), _make_wall_material())
 
 func _build_trees(parent: Node3D) -> void:
 	# posições espalhadas (determinísticas) substituindo pilares

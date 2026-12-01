@@ -16,8 +16,8 @@ class_name HUD
 @onready var victory_label: Label = get_node_or_null("VictoryOverlay/Panel/VBox/Title")
 @onready var victory_sub: Label = get_node_or_null("VictoryOverlay/Panel/VBox/Sub")
 @onready var victory_btn: Button = get_node_or_null("VictoryOverlay/Panel/VBox/BtnMenu")
-@onready var winner_preview: AnimatedSprite2D = get_node_or_null("VictoryOverlay/Panel/VBox/Fighters/WinnerBox/PreviewWrap/Preview")
-@onready var loser_preview: AnimatedSprite2D = get_node_or_null("VictoryOverlay/Panel/VBox/Fighters/LoserBox/PreviewWrap/Preview")
+@onready var winner_preview: SubViewportContainer = get_node_or_null("VictoryOverlay/Panel/VBox/Fighters/WinnerBox/PreviewWrap/Preview")
+@onready var loser_preview: SubViewportContainer = get_node_or_null("VictoryOverlay/Panel/VBox/Fighters/LoserBox/PreviewWrap/Preview")
 @onready var winner_name_lbl: Label = get_node_or_null("VictoryOverlay/Panel/VBox/Fighters/WinnerBox/Name")
 @onready var loser_name_lbl: Label = get_node_or_null("VictoryOverlay/Panel/VBox/Fighters/LoserBox/Name")
 @onready var winner_tag_lbl: Label = get_node_or_null("VictoryOverlay/Panel/VBox/Fighters/WinnerBox/WinnerLabel")
@@ -132,13 +132,15 @@ func _criar_player_hp_bar() -> void:
 	UIStyle.style_label(player_hp_label, 12, UIStyle.COL_TEXT)
 	wrap.add_child(player_hp_label)
 
-	# estilo da barra
+	# estilo da barra (fantasia)
 	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.12, 0.16, 0.24, 0.9)
-	bg.set_corner_radius_all(6)
+	bg.bg_color = Color(0.08, 0.10, 0.18, 0.92)
+	bg.border_color = Color(UIStyle.COL_ACCENT, 0.6)
+	bg.set_border_width_all(1)
+	bg.set_corner_radius_all(5)
 	var fg := StyleBoxFlat.new()
 	fg.bg_color = UIStyle.COL_ACCENT
-	fg.set_corner_radius_all(6)
+	fg.set_corner_radius_all(5)
 	player_hp_bar.add_theme_stylebox_override("background", bg)
 	player_hp_bar.add_theme_stylebox_override("fill", fg)
 
@@ -185,18 +187,19 @@ func _style() -> void:
 	var overlay_panel: PanelContainer = get_node_or_null("VictoryOverlay/Panel")
 	if overlay_panel:
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.06, 0.09, 0.16, 0.95)
-		sb.border_color = Color(UIStyle.COL_ACCENT, 0.7)
-		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(18)
-		sb.content_margin_left = 28
-		sb.content_margin_right = 28
-		sb.content_margin_top = 24
-		sb.content_margin_bottom = 24
+		sb.bg_color = Color(0.05, 0.08, 0.16, 0.96)
+		sb.border_color = UIStyle.COL_ACCENT
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(14)
+		sb.shadow_color = Color(UIStyle.COL_ACCENT, 0.2)
+		sb.shadow_size = 10
+		sb.content_margin_left = 30
+		sb.content_margin_right = 30
+		sb.content_margin_top = 26
+		sb.content_margin_bottom = 26
 		overlay_panel.add_theme_stylebox_override("panel", sb)
 	if victory_label:
-		UIStyle.style_title(victory_label)
-		victory_label.add_theme_font_size_override("font_size", 42)
+		UIStyle.style_title(victory_label, 44)
 	if victory_sub:
 		UIStyle.style_subtitle(victory_sub)
 	if winner_tag_lbl:
@@ -212,10 +215,10 @@ func _style() -> void:
 
 func _style_panel(panel: PanelContainer, accent: Color) -> void:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.12, 0.22, 0.78)
-	sb.border_color = Color(accent, 0.4)
+	sb.bg_color = Color(0.06, 0.09, 0.18, 0.82)
+	sb.border_color = Color(UIStyle.COL_ACCENT, 0.55)
 	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(12)
+	sb.set_corner_radius_all(10)
 	sb.content_margin_left = 12
 	sb.content_margin_right = 12
 	sb.content_margin_top = 8
@@ -224,11 +227,13 @@ func _style_panel(panel: PanelContainer, accent: Color) -> void:
 
 func _style_bar(bar: ProgressBar, fill: Color) -> void:
 	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.12, 0.16, 0.24, 0.95)
-	bg.set_corner_radius_all(8)
+	bg.bg_color = Color(0.10, 0.13, 0.20, 0.95)
+	bg.border_color = Color(UIStyle.COL_ACCENT, 0.35)
+	bg.set_border_width_all(1)
+	bg.set_corner_radius_all(6)
 	var fg := StyleBoxFlat.new()
 	fg.bg_color = fill
-	fg.set_corner_radius_all(8)
+	fg.set_corner_radius_all(6)
 	bar.add_theme_stylebox_override("background", bg)
 	bar.add_theme_stylebox_override("fill", fg)
 
@@ -333,6 +338,8 @@ func _atualizar_vitoria() -> void:
 	var p1w: int = int(arena_manager.stocks_jogador1)
 	var p2w: int = int(arena_manager.stocks_jogador2)
 	var p1_venceu := p1w > p2w
+	var play_defeat := GameSession.modo_1_jogador and not p1_venceu
+	_play_ui_sfx("res://assets/audio/sfx/defeat.mp3" if play_defeat else "res://assets/audio/sfx/victory.mp3", -2.0)
 	var vencedor_nome := GameSession.nome_jogador1 if p1_venceu else GameSession.nome_jogador2
 	var perdedor_nome := GameSession.nome_jogador2 if p1_venceu else GameSession.nome_jogador1
 	var vencedor_fighter = fighter1 if p1_venceu else fighter2
@@ -352,18 +359,29 @@ func _atualizar_vitoria() -> void:
 	_set_victory_preview(winner_preview, vencedor_fighter, "victory")
 	_set_victory_preview(loser_preview, perdedor_fighter, "defeat")
 
-func _set_victory_preview(sprite: AnimatedSprite2D, fighter, anim: String) -> void:
-	if not sprite or not fighter:
+func _set_victory_preview(preview: SubViewportContainer, fighter, anim: String) -> void:
+	if not preview or not fighter:
 		return
 	var pers = fighter.personagem if "personagem" in fighter else ""
-	var frames = load("res://resources/%s_frames.tres" % pers) if pers != "" else null
-	if frames is SpriteFrames:
-		sprite.sprite_frames = frames
-		if sprite.sprite_frames.has_animation(anim):
-			sprite.play(anim)
-		else:
-			sprite.play("idle")
-	sprite.modulate = Color.WHITE
+	if pers != "" and preview.has_method("set_character"):
+		preview.call("set_character", pers)
+	if preview.has_method("play_anim"):
+		preview.call("play_anim", anim)
+
 
 func _voltar_menu() -> void:
 	get_tree().change_scene_to_file("res://scenes/menu.tscn")
+
+func _play_ui_sfx(path: String, volume_db: float = 0.0) -> void:
+	if path == "" or not ResourceLoader.exists(path):
+		return
+	var stream = load(path)
+	if not (stream is AudioStream):
+		return
+	var p := AudioStreamPlayer.new()
+	p.stream = stream
+	p.volume_db = volume_db
+	p.bus = &"Master"
+	add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()

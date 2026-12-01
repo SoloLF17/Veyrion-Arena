@@ -5,6 +5,17 @@ extends HBoxContainer
 const SLOT_SIZE := Vector2(56, 56)
 const ICON_COLOR := Color(0.95, 0.95, 1.0, 1.0)
 
+# Mapeamento de teclas para paths do addon Controller Icons (GDScript)
+const KEY_ICON_PATHS := {
+	"LMB": "mouse/left",
+	"RMB": "mouse/right",
+	"MMB": "mouse/middle",
+	"E": "key/e",
+	"F": "key/f",
+	"SPACE": "key/space",
+	"ESC": "key/esc",
+}
+
 var _slots := [
 	{"tipo": "ataque", "key": "LMB"},
 	{"tipo": "especial", "key": "RMB"},
@@ -36,26 +47,51 @@ func _rebuild() -> void:
 		sb.set_corner_radius_all(8)
 		panel.add_theme_stylebox_override("panel", sb)
 
+		var content := Control.new()
+		content.custom_minimum_size = SLOT_SIZE
+		content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(content)
+
 		var icon := Control.new()
-		icon.custom_minimum_size = SLOT_SIZE
+		icon.set_anchors_preset(Control.PRESET_FULL_RECT)
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		icon.set_meta("tipo", slot["tipo"])
 		icon.set_meta("key", slot["key"])
 		icon.draw.connect(_draw_icon.bind(icon))
-		panel.add_child(icon)
+		content.add_child(icon)
+
+		# Hint de tecla (Controller Icons) no canto inferior direito
+		var hint := TextureRect.new()
+		hint.name = "KeyHint"
+		hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hint.anchor_left = 1.0
+		hint.anchor_top = 1.0
+		hint.anchor_right = 1.0
+		hint.anchor_bottom = 1.0
+		hint.offset_left = -20
+		hint.offset_top = -20
+		hint.offset_right = -2
+		hint.offset_bottom = -2
+		hint.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		hint.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var tex := ControllerIconTexture.new()
+		tex.path = KEY_ICON_PATHS.get(str(slot["key"]), "")
+		hint.texture = tex
+		content.add_child(hint)
+
 		add_child(panel)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_SORT_CHILDREN:
 		for p in get_children():
 			if p is PanelContainer:
-				for ic in p.get_children():
-					if ic is Control:
-						ic.queue_redraw()
+				for content in p.get_children():
+					for ic in content.get_children():
+						if ic is Control and not (ic is TextureRect):
+							ic.queue_redraw()
 
 func _draw_icon(icon: Control) -> void:
 	var tipo: String = icon.get_meta("tipo", "ataque")
-	var key: String = icon.get_meta("key", "")
 	var s := icon.size
 	var c := s * 0.5
 	var col := _color_for(personagem, tipo)
@@ -67,12 +103,6 @@ func _draw_icon(icon: Control) -> void:
 			_draw_special(icon, c, s, col)
 		"cura":
 			_draw_heal(icon, c, s, col)
-
-	# key hint
-	var font := ThemeDB.fallback_font
-	var fs := 12
-	var txt_size := font.get_string_size(key, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
-	icon.draw_string(font, Vector2(s.x - txt_size.x - 4, s.y - 4), key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1,1,1,0.7))
 
 func _color_for(p: String, tipo: String) -> Color:
 	if tipo == "cura":

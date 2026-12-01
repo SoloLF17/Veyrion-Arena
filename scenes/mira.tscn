@@ -1,0 +1,77 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/mira.gd" id="1"]
+
+[node name="Mira" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(480, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Center/Panel/VBox"]
+layout_mode = 2
+text = "MIRA"
+horizontal_alignment = 1
+
+[node name="Content" type="VBoxContainer" parent="Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MiraSizeBox" type="HBoxContainer" parent="Center/Panel/VBox/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MiraSizeLabel" type="Label" parent="Center/Panel/VBox/Content/MiraSizeBox"]
+layout_mode = 2
+text = "Tamanho"
+
+[node name="MiraSizeSlider" type="HSlider" parent="Center/Panel/VBox/Content/MiraSizeBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 4.0
+max_value = 40.0
+step = 1.0
+value = 12.0
+
+[node name="MiraSizeValue" type="Label" parent="Center/Panel/VBox/Content/MiraSizeBox"]
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+text = "12"
+
+[node name="MiraColorBox" type="HBoxContainer" parent="Center/Panel/VBox/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MiraColorLabel" type="Label" parent="Center/Panel/VBox/Content/MiraColorBox"]
+layout_mode = 2
+text = "Cor"
+
+[node name="MiraColorPicker" type="ColorPickerButton" parent="Center/Panel/VBox/Content/MiraColorBox"]
+custom_minimum_size = Vector2(80, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+color = Color(1, 1, 1, 0.9)
+
+[node name="BtnVoltar" type="Button" parent="Center/Panel/VBox"]
+layout_mode = 2
+text = "Voltar"

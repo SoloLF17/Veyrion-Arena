@@ -9,6 +9,12 @@ class_name Projectile3D
 @export var projectile_kind: String = "magic" # "magic" | "arrow"
 @export var gravity_scale: float = 0.0
 
+const SFX := {
+	"mage_hit": "res://assets/audio/sfx/mage_hit.mp3",
+	"arrow_hit": "res://assets/audio/sfx/arrow_hit.mp3",
+	"arrow_special_hit": "res://assets/audio/sfx/mage_special_hit.mp3",
+}
+
 var direction: Vector3 = Vector3.FORWARD
 var owner_fighter: Node = null
 var _traveled: float = 0.0
@@ -100,8 +106,14 @@ func _hit_fighter(alvo: Node) -> void:
 	if dir.length() < 0.01:
 		dir = Vector3.FORWARD
 	dir = dir.normalized()
+	var acertou := true
 	if alvo.has_method("tomar_dano"):
-		alvo.tomar_dano(damage, dir, knockback_force, is_special)
+		acertou = bool(alvo.tomar_dano(damage, dir, knockback_force, is_special))
+	if acertou:
+		if projectile_kind == "magic":
+			_play_sfx("mage_hit", global_position)
+		elif projectile_kind == "arrow":
+			_play_sfx("arrow_special_hit" if is_special else "arrow_hit", global_position)
 	_spawn_hit_number(alvo)
 	_impact(true)
 
@@ -180,3 +192,22 @@ func _spawn_impact_vfx(hit_target: bool) -> void:
 	tw.tween_property(flash, "scale", Vector3.ONE * (2.0 if hit_target else 1.5), 0.18)
 	tw.parallel().tween_property(fm, "albedo_color:a", 0.0, 0.18)
 	tw.tween_callback(root.queue_free)
+
+func _play_sfx(key: String, at_pos: Variant = null, volume_db: float = 0.0) -> void:
+	var path: String = SFX.get(key, "")
+	if path == "" or not ResourceLoader.exists(path):
+		return
+	var stream = load(path)
+	if not (stream is AudioStream):
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.stream = stream
+	p.volume_db = volume_db
+	p.bus = &"Master"
+	get_tree().current_scene.add_child(p)
+	if at_pos is Vector3:
+		p.global_position = at_pos
+	else:
+		p.global_position = global_position
+	p.finished.connect(p.queue_free)
+	p.play()

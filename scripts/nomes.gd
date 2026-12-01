@@ -10,6 +10,8 @@ extends Control
 @onready var btn_voltar: Button = $Center/Panel/VBox/Actions/BtnVoltar
 
 func _ready() -> void:
+	if Engine.has_singleton("MusicManager") or get_node_or_null("/root/MusicManager"):
+		get_node("/root/MusicManager").play_menu()
 	UIStyle.make_bg(self)
 	UIStyle.style_panel(panel)
 	UIStyle.style_title(title)

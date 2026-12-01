@@ -32,6 +32,8 @@ const PERSONAGENS := ["mago", "guerreiro", "arqueiro"]
 var _options_instance: Node = null
 
 func _ready() -> void:
+	if get_node_or_null("/root/MusicManager"):
+		get_node("/root/MusicManager").play_arena()
 	var cfg = get_node_or_null("/root/ConfigLoader")
 	if cfg:
 		menos_efetos = bool(cfg.menos_efetos)
@@ -47,14 +49,29 @@ func _ready() -> void:
 		if stage_manager_3d and stage_manager_3d.has_method("clear_stage"):
 			stage_manager_3d.clear_stage()
 		ring_out_y = -10.0
-		ring_out_radius = 16.0
+		ring_out_radius = 22.0
 	elif stage_manager_3d and stage_manager_3d.has_method("load_stage"):
 		stage_manager_3d.load_stage(stage_path)
 		ring_out_y = float(stage_manager_3d.get_ring_out_y())
 		ring_out_radius = float(stage_manager_3d.get_ring_out_radius())
 	_conectar_pause()
+	_estilizar_pause()
 	_iniciar_arena()
 
+
+
+func _estilizar_pause() -> void:
+	if pause_panel and pause_panel is PanelContainer:
+		UIStyle.style_ornate_panel(pause_panel, UIStyle.COL_ACCENT)
+	for b in [btn_continuar, btn_opcoes, btn_menu]:
+		if b and b is Button:
+			var primary = b == btn_continuar
+			UIStyle.style_button(b, primary, UIStyle.COL_ACCENT)
+			UIStyle.wire_button_animations(b)
+	var title = get_node_or_null("HUD/PauseOverlay/Panel/VBox/Title")
+	if title and title is Label:
+		UIStyle.style_title(title, 36)
+		title.text = "PAUSADO"
 func _conectar_pause() -> void:
 	if btn_continuar and not btn_continuar.pressed.is_connected(_on_btn_continuar):
 		btn_continuar.pressed.connect(_on_btn_continuar)
@@ -259,6 +276,7 @@ func _check_ring_out() -> void:
 		var p: Vector3 = f.global_position
 		var out: bool = p.y < ring_out_y or Vector2(p.x, p.z).length() > ring_out_radius
 		if out:
+			_play_sfx_global("res://assets/audio/sfx/death.mp3", -1.0)
 			f.set_vivo(false)
 			var vencedor := 2 if i == 0 else 1
 			registrar_vitoria(vencedor)
@@ -292,3 +310,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		GameSession.pause_overlay_mode = false
 		_set_mouse_capture(false)
 		get_tree().change_scene_to_file("res://scenes/menu.tscn")
+func _play_sfx_global(path: String, volume_db: float = 0.0) -> void:
+	if path == "" or not ResourceLoader.exists(path):
+		return
+	var stream = load(path)
+	if not (stream is AudioStream):
+		return
+	var p := AudioStreamPlayer.new()
+	p.stream = stream
+	p.volume_db = volume_db
+	p.bus = &"Master"
+	add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()

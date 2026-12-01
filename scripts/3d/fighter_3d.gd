@@ -20,6 +20,7 @@ signal dano_alterado(dano_atual: float, dano_max: float)
 @export var cooldown_especial: float = 2.0
 @export var cooldown_cura: float = 4.0
 @export var velocidade: float = 5.5
+@export var offset_altura_pes: float = 0.0
 @export var jump_force: float = 7.5
 @export var gravity: float = 22.0
 @export var max_air_jumps: int = 2
@@ -45,6 +46,8 @@ var _dash_cd: float = 0.0
 var _dodge_timer: float = 0.0
 var _dodge_invuln_timer: float = 0.0
 var _dodge_cd: float = 0.0
+var _step_timer: float = 0.0
+var _was_on_floor: bool = false
 var _ai_timer: float = 0.0
 var _ai_move: Vector2 = Vector2.ZERO
 var _ai_attack: bool = false
@@ -71,6 +74,29 @@ var _ranged_release_pending_seq: int = -1
 const PROJECTILE_SCENES := {
 	"magic": "res://scenes/3d/projectiles/magic_projectile.tscn",
 	"arrow": "res://scenes/3d/projectiles/arrow_projectile.tscn",
+}
+
+const SFX := {
+	"mage_attack": "res://assets/audio/sfx/mage_attack.mp3",
+	"mage_special": "res://assets/audio/sfx/mage_special.mp3",
+	"mage_hit": "res://assets/audio/sfx/mage_hit.mp3",
+	"mage_heal": "res://assets/audio/sfx/mage_heal.mp3",
+	"shield_block": "res://assets/audio/sfx/shield_block.mp3",
+	"arrow_attack": "res://assets/audio/sfx/arrow_attack.mp3",
+	"arrow_special": "res://assets/audio/sfx/mage_special_cast.mp3",
+	"arrow_hit": "res://assets/audio/sfx/arrow_hit.mp3",
+	"arrow_special_hit": "res://assets/audio/sfx/mage_special_hit.mp3",
+	"warrior_attack": "res://assets/audio/sfx/warrior_attack.mp3",
+	"warrior_hit": "res://assets/audio/sfx/warrior_hit.mp3",
+	"warrior_special_attack": "res://assets/audio/sfx/warrior_special_attack.mp3",
+	"warrior_special_hit": "res://assets/audio/sfx/warrior_special_hit.mp3",
+	"potion_drink": "res://assets/audio/sfx/potion_drink.mp3",
+	"walk_grass": "res://assets/audio/sfx/walk_grass.mp3",
+	"run_grass": "res://assets/audio/sfx/run_grass.mp3",
+	"dodge": "res://assets/audio/sfx/dodge.mp3",
+	"jump": "res://assets/audio/sfx/jump.mp3",
+	"land": "res://assets/audio/sfx/land.mp3",
+	"hit_generic": "res://assets/audio/sfx/hit_generic.mp3",
 }
 
 # Config por personagem: modo, alcance, projétil, velocidade, dano extra
@@ -280,6 +306,11 @@ func _on_ranged_release(anim_key: String) -> void:
 	_ranged_release_pending_seq = -1
 	_disparar_projetil(especial)
 
+func _process(_delta: float) -> void:
+	# Atualiza posição global para interação de grama/shaders (jogador principal)
+	if player_number == 1:
+		RenderingServer.global_shader_parameter_set("posicao_jogador", global_position + Vector3(0, offset_altura_pes, 0))
+
 func _physics_process(delta: float) -> void:
 	if not vivo:
 		bloqueando = false
@@ -308,25 +339,27 @@ func _physics_process(delta: float) -> void:
 	var wants_dodge := false
 	var wants_lock := false
 	
-	var can_act := em_stun <= 0.0 and not atacando and _dash_timer <= 0.0 and _dodge_timer <= 0.0
-	if can_act:
+	var can_move := em_stun <= 0.0 and _dash_timer <= 0.0 and _dodge_timer <= 0.0
+	var can_act := can_move and not atacando
+	if can_move:
 		if cpu:
 			_atualizar_ia(delta)
 			input_dir = _ai_move
 			wants_jump = _ai_jump
-			wants_attack = _ai_attack
-			wants_special = _ai_special
+			if can_act:
+				wants_attack = _ai_attack
+				wants_special = _ai_special
 		else:
 			input_dir = _ler_movimento()
 			wants_jump = _acao_just("jump")
 			wants_lock = _acao_just("lockon")
 			# Cura (E) e Dodge (F) por ação
-			if _acao_just("heal"):
+			if can_act and _acao_just("heal"):
 				wants_heal = true
-			if _acao_just("dodge") and _dodge_cd <= 0.0:
+			if can_act and _acao_just("dodge") and _dodge_cd <= 0.0:
 				wants_dodge = true
 			# Mouse: LMB ataque, RMB especial ou bloqueio (guerreiro)
-			if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not _lmb_was_pressed:
+			if can_act and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not _lmb_was_pressed:
 				_lmb_was_pressed = true
 				wants_attack = true
 			elif not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
@@ -368,11 +401,10 @@ func _physics_process(delta: float) -> void:
 	elif _dodge_timer > 0.0:
 		velocity.x = _dash_dir.x * dash_speed * 0.7
 		velocity.z = _dash_dir.z * dash_speed * 0.7
-	elif atacando:
-		velocity.x = move_toward(velocity.x, 0.0, 30.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, 30.0 * delta)
 	else:
-		var target_vel := move_vec * velocidade
+		# Permite mover durante ataque (sem travar o jogador)
+		var speed_mult := 0.75 if atacando else 1.0
+		var target_vel := move_vec * velocidade * speed_mult
 		velocity.x = move_toward(velocity.x, target_vel.x, 40.0 * delta)
 		velocity.z = move_toward(velocity.z, target_vel.z, 40.0 * delta)
 	
@@ -391,8 +423,12 @@ func _physics_process(delta: float) -> void:
 		var target_yaw := atan2(direcao_facing.x, direcao_facing.z)
 		rotation.y = lerp_angle(rotation.y, target_yaw, clampf(12.0 * delta, 0.0, 1.0))
 	
+	var was_on_floor := is_on_floor()
 	move_and_slide()
-	_atualizar_animacao_movimento()
+	if is_on_floor() and not was_on_floor:
+		_play_sfx("land", global_position, -4.0)
+	_was_on_floor = is_on_floor()
+	_atualizar_animacao_movimento(delta)
 
 func _camera_relative(input_dir: Vector2) -> Vector3:
 	if input_dir.length() < 0.01:
@@ -452,9 +488,11 @@ func _tentar_pular() -> void:
 	if is_on_floor():
 		velocity.y = jump_force
 		_air_jumps = 0
+		_play_sfx("jump", global_position)
 	elif _air_jumps < max_air_jumps:
 		velocity.y = jump_force
 		_air_jumps += 1
+		_play_sfx("jump", global_position)
 
 func _iniciar_dash(input_dir: Vector2) -> void:
 	_dash_dir = _camera_relative(input_dir).normalized()
@@ -475,6 +513,7 @@ func _iniciar_dodge(input_dir: Vector2) -> void:
 	_dodge_invuln_timer = dodge_invuln
 	_dodge_cd = 1.2
 	_tocar_anim("dodge", true)
+	_play_sfx("dodge", global_position)
 
 func _atualizar_cooldowns(delta: float) -> void:
 	for k in cooldowns.keys():
@@ -544,6 +583,8 @@ func _resolver_golpe(tipo: String, especial: bool, dano: int, seq: int, profile:
 			_disparar_projetil(especial)
 	else:
 		_spawn_slash(especial)
+		if personagem == "guerreiro":
+			_play_sfx("warrior_special_attack" if especial else "warrior_attack")
 		_hitbox_dano = dano
 		_hitbox_especial = especial
 		_hitbox_seq = seq
@@ -568,6 +609,11 @@ func _disparar_projetil(especial: bool) -> void:
 		return
 	var proj = ps.instantiate()
 	var facing_dir := direcao_facing
+	# SFX disparo
+	if personagem == "mago":
+		_play_sfx("mage_special" if especial else "mage_attack")
+	elif personagem == "arqueiro":
+		_play_sfx("arrow_special" if especial else "arrow_attack")
 	facing_dir.y = 0
 	if facing_dir.length() < 0.01:
 		facing_dir = Vector3.FORWARD
@@ -659,7 +705,9 @@ func _aplicar_hit_alvo(alvo, dano: int, especial: bool) -> void:
 	var to_target: Vector3 = alvo.global_position - global_position
 	to_target.y = 0
 	var dir := to_target.normalized() if to_target.length() > 0.001 else direcao_facing
-	alvo.tomar_dano(dano, dir, 1.5 if especial else 1.0, especial)
+	var acertou: bool = alvo.tomar_dano(dano, dir, 1.5 if especial else 1.0, especial)
+	if acertou and personagem == "guerreiro":
+		_play_sfx("warrior_special_hit" if especial else "warrior_hit", alvo.global_position)
 	_spawn_numero_dano(dano, alvo.global_position)
 	_spawn_impacto(alvo.global_position + Vector3(0, 1.0, 0), especial)
 
@@ -743,9 +791,9 @@ func _encontrar_alvo_proximo():
 			best = n
 	return best
 
-func tomar_dano(dano: int, knockback_dir: Vector3 = Vector3.FORWARD, forca: float = 1.0, especial: bool = false) -> void:
+func tomar_dano(dano: int, knockback_dir: Vector3 = Vector3.FORWARD, forca: float = 1.0, especial: bool = false) -> bool:
 	if not vivo or em_stun > 0.0 or _dodge_invuln_timer > 0.0:
-		return
+		return false
 	# Bloqueio (guerreiro com escudo/RMB)
 	if bloqueando and personagem == "guerreiro":
 		knockback_dir.y = 0
@@ -760,9 +808,10 @@ func tomar_dano(dano: int, knockback_dir: Vector3 = Vector3.FORWARD, forca: floa
 		facing = facing.normalized()
 		# bloqueia se o ataque vem pela frente
 		if facing.dot(-dir_atk) > 0.3:
+			_play_sfx("shield_block", global_position)
 			if not especial:
 				_spawn_numero_bloqueio(global_position)
-				return
+				return false
 			else:
 				dano = max(1, int(round(float(dano) * 0.7)))
 				forca *= 0.35
@@ -782,9 +831,11 @@ func tomar_dano(dano: int, knockback_dir: Vector3 = Vector3.FORWARD, forca: floa
 	velocity.z = knockback_dir.z * kb
 	velocity.y = max(velocity.y, kb * 0.25)
 	_tocar_anim("hit", true)
+	_play_sfx("hit_generic", global_position, -2.0)
 	var cam = get_tree().get_first_node_in_group("camera_3d")
 	if cam and cam.has_method("add_trauma"):
 		cam.add_trauma(0.25 if forca >= 1.5 else 0.15)
+	return true
 
 func curar(quantidade: int) -> void:
 	if not vivo or not pode_atacar("cura"):
@@ -792,7 +843,13 @@ func curar(quantidade: int) -> void:
 	dano_atual = max(0.0, dano_atual - quantidade)
 	dano_alterado.emit(dano_atual, dano_max)
 	iniciar_cooldown("cura", cooldown_cura)
-	_tocar_anim("heal", true)
+	if personagem in ["guerreiro", "arqueiro"]:
+		_tocar_anim("Use_Item", true)
+		_play_sfx("potion_drink", global_position)
+		_spawn_potion_drink()
+	else:
+		_tocar_anim("heal", true)
+		_play_sfx("mage_heal", global_position)
 	_spawn_numero_cura(quantidade)
 
 func _toggle_lock() -> void:
@@ -805,22 +862,32 @@ func _atualizar_lock_target() -> void:
 	if is_instance_valid(_lock_target) and (not _lock_target.is_inside_tree() or not _lock_target.vivo):
 		_lock_target = null
 
-func _atualizar_animacao_movimento() -> void:
+func _atualizar_animacao_movimento(delta: float) -> void:
 	if not renderer or not vivo:
+		_step_timer = 0.0
 		return
 	if atacando:
+		_step_timer = 0.0
 		return
 	var cur: String = str(renderer.get_current_animation())
-	var blocking := ["attack","special","heal","hit","dodge","victory","defeat","1H_Melee_Attack_Chop","Spellcast_Shoot","Spellcast_Raise","Spellcast_Long","1H_Ranged_Shoot","2H_Ranged_Shoot","2H_Ranged_Shoot_Rapid","2H_Ranged_Aimed_Shoot","Hit_A","Dodge_Right","Death_A","Cheer"]
-	if cur in blocking or cur.contains("Attack") or cur.contains("Shoot") or cur.contains("Spellcast") or cur.contains("Hit") or cur.contains("Dodge"):
+	var blocking := ["attack","special","heal","hit","dodge","victory","defeat","1H_Melee_Attack_Chop","Spellcast_Shoot","Spellcast_Raise","Spellcast_Long","1H_Ranged_Shoot","2H_Ranged_Shoot","2H_Ranged_Shoot_Rapid","2H_Ranged_Aimed_Shoot","Hit_A","Dodge_Right","Death_A","Cheer","Use_Item"]
+	if cur in blocking or cur.contains("Attack") or cur.contains("Shoot") or cur.contains("Spellcast") or cur.contains("Hit") or cur.contains("Dodge") or cur.contains("Use_Item"):
+		_step_timer = 0.0
 		return
 	if not is_on_floor():
+		_step_timer = 0.0
 		_tocar_anim("fall" if velocity.y < -0.5 else "jump")
 		return
 	var horiz := Vector2(velocity.x, velocity.z).length()
 	if horiz > 0.3:
+		var correndo := horiz > velocidade * 0.75
 		_tocar_anim("run")
+		_step_timer -= delta
+		if _step_timer <= 0.0:
+			_play_sfx("run_grass" if correndo else "walk_grass", global_position, -6.0)
+			_step_timer = 0.32 if correndo else 0.5
 	else:
+		_step_timer = 0.0
 		_tocar_anim("idle")
 
 func _tocar_anim(nome: String, force: bool = false) -> void:
@@ -831,9 +898,9 @@ func _on_anim_finished(anim_name: String) -> void:
 	var recovery_anims := [
 		"1H_Melee_Attack_Chop","Spellcast_Shoot","Spellcast_Raise","Spellcast_Long",
 		"1H_Ranged_Shoot","2H_Ranged_Shoot","2H_Ranged_Shoot_Rapid","2H_Ranged_Aimed_Shoot",
-		"Hit_A","Dodge_Right","Dodge_Left","Dodge_Forward","Dodge_Backward"
+		"Hit_A","Dodge_Right","Dodge_Left","Dodge_Forward","Dodge_Backward","Use_Item"
 	]
-	if anim_name in recovery_anims or anim_name.contains("Attack") or anim_name.contains("Shoot") or anim_name.contains("Spellcast") or anim_name.contains("Hit") or anim_name.contains("Dodge"):
+	if anim_name in recovery_anims or anim_name.contains("Attack") or anim_name.contains("Shoot") or anim_name.contains("Spellcast") or anim_name.contains("Hit") or anim_name.contains("Dodge") or anim_name.contains("Use_Item"):
 		# atacando é controlado pelo perfil de recovery no _resolver_golpe
 		if vivo:
 			_tocar_anim("idle")
@@ -1055,3 +1122,86 @@ func set_cpu(v: bool) -> void: cpu = v
 func set_input_group(_g: String) -> void: pass
 func get_sprite(): return null
 var sprite = null
+func _play_sfx(key: String, at_pos: Variant = null, volume_db: float = 0.0) -> void:
+	var path: String = SFX.get(key, "")
+	if path == "" or not ResourceLoader.exists(path):
+		return
+	var stream = load(path)
+	if not (stream is AudioStream):
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.stream = stream
+	p.volume_db = volume_db
+	p.bus = &"Master"
+	get_tree().current_scene.add_child(p)
+	if at_pos is Vector3:
+		p.global_position = at_pos
+	else:
+		p.global_position = global_position
+	p.finished.connect(p.queue_free)
+	p.play()
+
+func _spawn_potion_drink() -> void:
+	# Poção simples procedural (garrafa + rolha + líquido)
+	var holder := Node3D.new()
+	holder.name = "PotionDrink"
+	holder.position = Vector3(0.28, 1.0, -0.35)
+	add_child(holder)
+
+	# garrafa
+	var bottle := MeshInstance3D.new()
+	var bmesh := CylinderMesh.new()
+	bmesh.top_radius = 0.07
+	bmesh.bottom_radius = 0.09
+	bmesh.height = 0.22
+	bmesh.radial_segments = 8
+	bottle.mesh = bmesh
+	var bmat := StandardMaterial3D.new()
+	bmat.albedo_color = Color(0.85, 0.25, 0.25, 0.9)
+	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bmat.roughness = 0.2
+	bmat.emission_enabled = true
+	bmat.emission = Color(0.9, 0.2, 0.2)
+	bmat.emission_energy_multiplier = 0.6
+	bottle.material_override = bmat
+	holder.add_child(bottle)
+
+	# gargalo
+	var neck := MeshInstance3D.new()
+	var nmesh := CylinderMesh.new()
+	nmesh.top_radius = 0.035
+	nmesh.bottom_radius = 0.05
+	nmesh.height = 0.08
+	nmesh.radial_segments = 8
+	neck.mesh = nmesh
+	neck.position = Vector3(0, 0.14, 0)
+	var nmat := StandardMaterial3D.new()
+	nmat.albedo_color = Color(0.6, 0.45, 0.3, 1.0)
+	nmat.roughness = 0.7
+	neck.material_override = nmat
+	holder.add_child(neck)
+
+	# rolha
+	var cork := MeshInstance3D.new()
+	var cmesh := CylinderMesh.new()
+	cmesh.top_radius = 0.038
+	cmesh.bottom_radius = 0.038
+	cmesh.height = 0.04
+	cmesh.radial_segments = 8
+	cork.mesh = cmesh
+	cork.position = Vector3(0, 0.19, 0)
+	var cmat := StandardMaterial3D.new()
+	cmat.albedo_color = Color(0.45, 0.30, 0.18, 1.0)
+	cmat.roughness = 0.9
+	cork.material_override = cmat
+	holder.add_child(cork)
+
+	# animação: sobe até "boca" e some
+	var tw := create_tween()
+	tw.tween_property(holder, "position", Vector3(0.18, 1.35, -0.25), 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(holder, "rotation_degrees:x", -35.0, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_interval(0.35)
+	tw.tween_property(holder, "position", Vector3(0.25, 1.05, -0.3), 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(bmat, "albedo_color:a", 0.0, 0.2)
+	tw.parallel().tween_property(bmat, "emission_energy_multiplier", 0.0, 0.2)
+	tw.tween_callback(holder.queue_free)

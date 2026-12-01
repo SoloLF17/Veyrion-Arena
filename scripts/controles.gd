@@ -17,6 +17,8 @@ var _waiting_button: Button = null
 var _action_buttons: Dictionary = {} # acao -> Button
 
 func _ready() -> void:
+	if Engine.has_singleton("MusicManager") or get_node_or_null("/root/MusicManager"):
+		get_node("/root/MusicManager").play_menu()
 	UIStyle.make_bg(self)
 	UIStyle.style_panel(panel)
 	UIStyle.style_title(title)
@@ -27,6 +29,13 @@ func _ready() -> void:
 	UIStyle.style_button(btn_voltar)
 	UIStyle.wire_button_animations(btn_reset)
 	UIStyle.wire_button_animations(btn_voltar)
+
+	# Reduzir menu em 50%
+	panel.pivot_offset = panel.size / 2.0
+	panel.scale = Vector2(0.5, 0.5)
+	panel.resized.connect(func():
+		panel.pivot_offset = panel.size / 2.0
+	)
 
 	sens_slider.value = ConfigLoader.mouse_sensibilidade
 	_atualizar_sens_label()
