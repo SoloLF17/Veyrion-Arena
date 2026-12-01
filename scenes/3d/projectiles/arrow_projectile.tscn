@@ -1,0 +1,78 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/3d/projectile_3d.gd" id="1"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_col"]
+radius = 0.08
+height = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_shaft"]
+top_radius = 0.025
+bottom_radius = 0.025
+height = 0.75
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shaft"]
+albedo_color = Color(0.45, 0.32, 0.18, 1)
+roughness = 0.8
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_tip"]
+top_radius = 0.0
+bottom_radius = 0.055
+height = 0.18
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tip"]
+albedo_color = Color(0.75, 0.78, 0.82, 1)
+metallic = 0.7
+roughness = 0.25
+
+[sub_resource type="BoxMesh" id="BoxMesh_feather"]
+size = Vector3(0.02, 0.12, 0.16)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_feather"]
+albedo_color = Color(0.9, 0.9, 0.95, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_feather2"]
+albedo_color = Color(0.85, 0.2, 0.2, 1)
+roughness = 0.9
+
+[node name="ArrowProjectile" type="Area3D"]
+collision_layer = 0
+collision_mask = 5
+monitoring = true
+monitorable = false
+script = ExtResource("1")
+speed = 22.0
+max_distance = 11.0
+damage = 12
+knockback_force = 0.9
+projectile_kind = "arrow"
+gravity_scale = 0.02
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, -4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0)
+shape = SubResource("CapsuleShape3D_col")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Shaft" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, -4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0)
+mesh = SubResource("CylinderMesh_shaft")
+material_override = SubResource("StandardMaterial3D_shaft")
+
+[node name="Tip" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, -4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, -0.46)
+mesh = SubResource("CylinderMesh_tip")
+material_override = SubResource("StandardMaterial3D_tip")
+
+[node name="Feather1" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0.32)
+mesh = SubResource("BoxMesh_feather")
+material_override = SubResource("StandardMaterial3D_feather")
+
+[node name="Feather2" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, -1, 8.74228e-08, 0, -8.74228e-08, -1, 0, -0.05, 0.32)
+mesh = SubResource("BoxMesh_feather")
+material_override = SubResource("StandardMaterial3D_feather2")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]

@@ -1,0 +1,91 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/3d/projectile_3d.gd" id="1"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_col"]
+radius = 0.28
+
+[sub_resource type="SphereMesh" id="SphereMesh_core"]
+radius = 0.18
+height = 0.36
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_core"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.45, 0.35, 1, 0.85)
+emission_enabled = true
+emission = Color(0.45, 0.55, 1, 1)
+emission_energy_multiplier = 6.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_glow"]
+radius = 0.32
+height = 0.64
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_glow"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.35, 0.7, 1, 0.2)
+emission_enabled = true
+emission = Color(0.3, 0.7, 1, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_trail"]
+direction = Vector3(0, 0, 1)
+spread = 20.0
+initial_velocity_min = 0.2
+initial_velocity_max = 0.8
+gravity = Vector3(0, 0, 0)
+scale_min = 0.3
+scale_max = 0.8
+color = Color(0.6, 0.75, 1, 0.8)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_trail"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.6, 0.8, 1, 0.7)
+emission_enabled = true
+emission = Color(0.5, 0.7, 1, 1)
+emission_energy_multiplier = 2.0
+billboard_mode = 3
+billboard_keep_scale = true
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_trail"]
+material = SubResource("StandardMaterial3D_trail")
+size = Vector2(0.18, 0.18)
+
+[node name="MagicProjectile" type="Area3D"]
+collision_layer = 0
+collision_mask = 5
+monitoring = true
+monitorable = false
+script = ExtResource("1")
+speed = 15.0
+max_distance = 9.0
+damage = 14
+knockback_force = 1.1
+projectile_kind = "magic"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("SphereShape3D_col")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Core" type="MeshInstance3D" parent="Visual"]
+mesh = SubResource("SphereMesh_core")
+material_override = SubResource("StandardMaterial3D_core")
+
+[node name="Glow" type="MeshInstance3D" parent="Visual"]
+mesh = SubResource("SphereMesh_glow")
+material_override = SubResource("StandardMaterial3D_glow")
+
+[node name="Trail" type="GPUParticles3D" parent="Visual"]
+amount = 18
+lifetime = 0.35
+local_coords = false
+process_material = SubResource("ParticleProcessMaterial_trail")
+draw_pass_1 = SubResource("QuadMesh_trail")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]

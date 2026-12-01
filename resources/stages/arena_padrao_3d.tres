@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="StageData3D" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/3d/stage_data_3d.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nome = "Arena Padrão 3D"
+floor_size = Vector3(14, 1, 14)
+floor_color = Color(0.16, 0.2, 0.28, 1)
+spawn_points = Array[Vector3]([Vector3(-3, 1.5, 0), Vector3(3, 1.5, 0)])
+ring_out_y = -8.0
+ring_out_radius = 12.0
+platforms = Array[Dictionary]([])

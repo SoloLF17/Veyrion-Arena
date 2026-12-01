@@ -1,0 +1,451 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/3d/arena_builder_tool.gd" id="1_5lxv0"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_82ehf"]
+size = Vector3(30, 2.5, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e7m81"]
+specular_mode = 2
+albedo_color = Color(0.4, 0.36, 0.3, 1)
+roughness = 0.9
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_jtioq"]
+size = Vector3(30, 2.5, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bwdjm"]
+size = Vector3(30, 2.5, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o0e47"]
+specular_mode = 2
+albedo_color = Color(0.4, 0.36, 0.3, 1)
+roughness = 0.9
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_5mobw"]
+size = Vector3(30, 2.5, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rlh7o"]
+size = Vector3(1, 2.5, 30)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_s3d5r"]
+specular_mode = 2
+albedo_color = Color(0.4, 0.36, 0.3, 1)
+roughness = 0.9
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_b8iyv"]
+size = Vector3(1, 2.5, 30)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_uwpg3"]
+size = Vector3(1, 2.5, 30)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o48rj"]
+specular_mode = 2
+albedo_color = Color(0.4, 0.36, 0.3, 1)
+roughness = 0.9
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_prkib"]
+size = Vector3(1, 2.5, 30)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_bn1ny"]
+height = 2.79
+radius = 0.3024
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vmfi4"]
+specular_mode = 2
+albedo_color = Color(0.45, 0.3, 0.18, 1)
+roughness = 0.95
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_0e0v8"]
+top_radius = 0.2016
+bottom_radius = 0.252
+height = 1.62
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dxl6j"]
+cull_mode = 2
+specular_mode = 2
+albedo_color = Color(0.18, 0.46, 0.22, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_duu8i"]
+top_radius = 0.0
+bottom_radius = 1.125
+height = 2.34
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xf1j1"]
+cull_mode = 2
+specular_mode = 2
+albedo_color = Color(0.18, 0.46, 0.22, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_6dk4s"]
+top_radius = 0.0
+bottom_radius = 0.84375
+height = 1.638
+radial_segments = 8
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_n8vyw"]
+height = 3.162
+radius = 0.34272
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nshc6"]
+specular_mode = 2
+albedo_color = Color(0.45, 0.3, 0.18, 1)
+roughness = 0.95
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_wm2d6"]
+top_radius = 0.22848
+bottom_radius = 0.2856
+height = 1.836
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_oyttm"]
+cull_mode = 2
+specular_mode = 2
+albedo_color = Color(0.18, 0.46, 0.22, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_u3j6s"]
+top_radius = 0.0
+bottom_radius = 1.275
+height = 2.652
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yr0q5"]
+cull_mode = 2
+specular_mode = 2
+albedo_color = Color(0.18, 0.46, 0.22, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_8ioo0"]
+top_radius = 0.0
+bottom_radius = 0.95625
+height = 1.8564
+radial_segments = 8
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_mv72e"]
+height = 3.534
+radius = 0.38304
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_whk80"]
+specular_mode = 2
+albedo_color = Color(0.45, 0.3, 0.18, 1)
+roughness = 0.95
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ug8i5"]
+top_radius = 0.25536
+bottom_radius = 0.3192
+height = 2.052
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f7n6i"]
+cull_mode = 2
+specular_mode = 2
+albedo_color = Color(0.18, 0.46, 0.22, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_md45a"]
+top_radius = 0.0
+bottom_radius = 1.425
+height = 2.964
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6vo3a"]
+cull_mode = 2
+specular_mode = 2
+albedo_color = Color(0.18, 0.46, 0.22, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_l7r3h"]
+top_radius = 0.0
+bottom_radius = 1.06875
+height = 2.0748
+radial_segments = 8
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_ti0rw"]
+height = 2.79
+radius = 0.3024
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_y2ds4"]
+specular_mode = 2
+albedo_color = Color(0.45, 0.3, 0.18, 1)
+roughness = 0.95
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_qkd21"]
+top_radius = 0.2016
+bottom_radius = 0.252
+height = 1.62
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vg7ai"]
+cull_mode = 2
+specular_mode = 2
+albedo_color = Color(0.18, 0.46, 0.22, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_gqh4q"]
+top_radius = 0.0
+bottom_radius = 1.125
+height = 2.34
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xguhd"]
+cull_mode = 2
+specular_mode = 2
+albedo_color = Color(0.18, 0.46, 0.22, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_p0pj8"]
+top_radius = 0.0
+bottom_radius = 0.84375
+height = 1.638
+radial_segments = 8
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_em2nk"]
+height = 3.162
+radius = 0.34272
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gffba"]
+specular_mode = 2
+albedo_color = Color(0.45, 0.3, 0.18, 1)
+roughness = 0.95
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_j1hx4"]
+top_radius = 0.22848
+bottom_radius = 0.2856
+height = 1.836
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2or8s"]
+cull_mode = 2
+specular_mode = 2
+albedo_color = Color(0.18, 0.46, 0.22, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_4j65r"]
+top_radius = 0.0
+bottom_radius = 1.275
+height = 2.652
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_s8siu"]
+cull_mode = 2
+specular_mode = 2
+albedo_color = Color(0.18, 0.46, 0.22, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_m7j0v"]
+top_radius = 0.0
+bottom_radius = 0.95625
+height = 1.8564
+radial_segments = 8
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_e2ehp"]
+size = Vector3(28, 1, 28)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_06g7a"]
+specular_mode = 2
+albedo_color = Color(0.28, 0.52, 0.28, 1)
+roughness = 0.95
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_rn1qs"]
+size = Vector3(28, 1, 28)
+
+[node name="Arena" type="Node3D" unique_id=2123421556]
+script = ExtResource("1_5lxv0")
+include_lighting = false
+
+[node name="Geometry" type="Node3D" parent="." unique_id=1898503223]
+
+[node name="Walls" type="Node3D" parent="Geometry" unique_id=565459789]
+
+[node name="WallNorth" type="StaticBody3D" parent="Geometry/Walls" unique_id=167685724]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, -14.5)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Walls/WallNorth" unique_id=2024718665]
+shape = SubResource("BoxShape3D_82ehf")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Geometry/Walls/WallNorth" unique_id=867957558]
+material_override = SubResource("StandardMaterial3D_e7m81")
+mesh = SubResource("BoxMesh_jtioq")
+
+[node name="WallSouth" type="StaticBody3D" parent="Geometry/Walls" unique_id=1732777169]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 14.5)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Walls/WallSouth" unique_id=254886103]
+shape = SubResource("BoxShape3D_bwdjm")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Geometry/Walls/WallSouth" unique_id=1069444690]
+material_override = SubResource("StandardMaterial3D_o0e47")
+mesh = SubResource("BoxMesh_5mobw")
+
+[node name="WallEast" type="StaticBody3D" parent="Geometry/Walls" unique_id=46651520]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 1.25, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Walls/WallEast" unique_id=564517651]
+shape = SubResource("BoxShape3D_rlh7o")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Geometry/Walls/WallEast" unique_id=1770455485]
+material_override = SubResource("StandardMaterial3D_s3d5r")
+mesh = SubResource("BoxMesh_b8iyv")
+
+[node name="WallWest" type="StaticBody3D" parent="Geometry/Walls" unique_id=1909075438]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 1.25, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Walls/WallWest" unique_id=2124344480]
+shape = SubResource("BoxShape3D_uwpg3")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Geometry/Walls/WallWest" unique_id=2016442809]
+material_override = SubResource("StandardMaterial3D_o48rj")
+mesh = SubResource("BoxMesh_prkib")
+
+[node name="Obstacles" type="Node3D" parent="Geometry" unique_id=655627322]
+
+[node name="Tree1" type="StaticBody3D" parent="Geometry/Obstacles" unique_id=1953481845]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 0, -5.5)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Obstacles/Tree1" unique_id=561616644]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.395, 0)
+shape = SubResource("CylinderShape3D_bn1ny")
+
+[node name="Trunk" type="MeshInstance3D" parent="Geometry/Obstacles/Tree1" unique_id=1571264329]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.81, 0)
+material_override = SubResource("StandardMaterial3D_vmfi4")
+mesh = SubResource("CylinderMesh_0e0v8")
+
+[node name="Leaves" type="MeshInstance3D" parent="Geometry/Obstacles/Tree1" unique_id=359026328]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.59, 0)
+material_override = SubResource("StandardMaterial3D_dxl6j")
+mesh = SubResource("CylinderMesh_duu8i")
+
+[node name="LeavesTop" type="MeshInstance3D" parent="Geometry/Obstacles/Tree1" unique_id=436783797]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.375, 0)
+material_override = SubResource("StandardMaterial3D_xf1j1")
+mesh = SubResource("CylinderMesh_6dk4s")
+
+[node name="Tree2" type="StaticBody3D" parent="Geometry/Obstacles" unique_id=1688169978]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -4)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Obstacles/Tree2" unique_id=2124444210]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.581, 0)
+shape = SubResource("CylinderShape3D_n8vyw")
+
+[node name="Trunk" type="MeshInstance3D" parent="Geometry/Obstacles/Tree2" unique_id=49306949]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.918, 0)
+material_override = SubResource("StandardMaterial3D_nshc6")
+mesh = SubResource("CylinderMesh_wm2d6")
+
+[node name="Leaves" type="MeshInstance3D" parent="Geometry/Obstacles/Tree2" unique_id=1046984107]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.962, 0)
+material_override = SubResource("StandardMaterial3D_oyttm")
+mesh = SubResource("CylinderMesh_u3j6s")
+
+[node name="LeavesTop" type="MeshInstance3D" parent="Geometry/Obstacles/Tree2" unique_id=734741381]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.825, 0)
+material_override = SubResource("StandardMaterial3D_yr0q5")
+mesh = SubResource("CylinderMesh_8ioo0")
+
+[node name="Tree3" type="StaticBody3D" parent="Geometry/Obstacles" unique_id=118486364]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 6.5)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Obstacles/Tree3" unique_id=1507145056]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.767, 0)
+shape = SubResource("CylinderShape3D_mv72e")
+
+[node name="Trunk" type="MeshInstance3D" parent="Geometry/Obstacles/Tree3" unique_id=634679257]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.026, 0)
+material_override = SubResource("StandardMaterial3D_whk80")
+mesh = SubResource("CylinderMesh_ug8i5")
+
+[node name="Leaves" type="MeshInstance3D" parent="Geometry/Obstacles/Tree3" unique_id=490982008]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.334, 0)
+material_override = SubResource("StandardMaterial3D_f7n6i")
+mesh = SubResource("CylinderMesh_md45a")
+
+[node name="LeavesTop" type="MeshInstance3D" parent="Geometry/Obstacles/Tree3" unique_id=137179299]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.275, 0)
+material_override = SubResource("StandardMaterial3D_6vo3a")
+mesh = SubResource("CylinderMesh_l7r3h")
+
+[node name="Tree4" type="StaticBody3D" parent="Geometry/Obstacles" unique_id=1867294395]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 5)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Obstacles/Tree4" unique_id=233728320]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.395, 0)
+shape = SubResource("CylinderShape3D_ti0rw")
+
+[node name="Trunk" type="MeshInstance3D" parent="Geometry/Obstacles/Tree4" unique_id=1502919006]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.81, 0)
+material_override = SubResource("StandardMaterial3D_y2ds4")
+mesh = SubResource("CylinderMesh_qkd21")
+
+[node name="Leaves" type="MeshInstance3D" parent="Geometry/Obstacles/Tree4" unique_id=1615327162]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.59, 0)
+material_override = SubResource("StandardMaterial3D_vg7ai")
+mesh = SubResource("CylinderMesh_gqh4q")
+
+[node name="LeavesTop" type="MeshInstance3D" parent="Geometry/Obstacles/Tree4" unique_id=1754904255]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.375, 0)
+material_override = SubResource("StandardMaterial3D_xguhd")
+mesh = SubResource("CylinderMesh_p0pj8")
+
+[node name="Tree5" type="StaticBody3D" parent="Geometry/Obstacles" unique_id=86493453]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, -7.5)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Obstacles/Tree5" unique_id=549676380]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.581, 0)
+shape = SubResource("CylinderShape3D_em2nk")
+
+[node name="Trunk" type="MeshInstance3D" parent="Geometry/Obstacles/Tree5" unique_id=709215794]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.918, 0)
+material_override = SubResource("StandardMaterial3D_gffba")
+mesh = SubResource("CylinderMesh_j1hx4")
+
+[node name="Leaves" type="MeshInstance3D" parent="Geometry/Obstacles/Tree5" unique_id=1540371259]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.962, 0)
+material_override = SubResource("StandardMaterial3D_2or8s")
+mesh = SubResource("CylinderMesh_4j65r")
+
+[node name="LeavesTop" type="MeshInstance3D" parent="Geometry/Obstacles/Tree5" unique_id=1088143426]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.825, 0)
+material_override = SubResource("StandardMaterial3D_s8siu")
+mesh = SubResource("CylinderMesh_m7j0v")
+
+[node name="Floor" type="StaticBody3D" parent="Geometry" unique_id=1624500677]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Floor" unique_id=538429482]
+shape = SubResource("BoxShape3D_e2ehp")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Geometry/Floor" unique_id=1135319746]
+material_override = SubResource("StandardMaterial3D_06g7a")
+mesh = SubResource("BoxMesh_rn1qs")
+
+[node name="Lighting" type="Node3D" parent="." unique_id=589219042]
+
+[node name="SpawnPoints" type="Node3D" parent="." unique_id=1789484638]
+
+[node name="Spawn1" type="Marker3D" parent="SpawnPoints" unique_id=1625035040]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 1.2, 0)
+
+[node name="Spawn2" type="Marker3D" parent="SpawnPoints" unique_id=1373394642]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1.2, 0)
+
+[node name="Spawn3" type="Marker3D" parent="SpawnPoints" unique_id=1940727759]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, -6)
+
+[node name="Spawn4" type="Marker3D" parent="SpawnPoints" unique_id=234679180]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 6)
+
+[node name="CollisionBounds" type="Node3D" parent="." unique_id=845950377]
