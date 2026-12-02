@@ -83,11 +83,29 @@ func _criar_ability_bar() -> void:
 	add_child(ability_bar)
 	_atualizar_ability_bar()
 
+
+func _get_local_fighter():
+	var gs = get_node_or_null("/root/GameSession")
+	if gs and bool(gs.get("modo_online")):
+		var my_id := multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1
+		var want_pn := 1 if my_id == 1 else 2
+		for f in [fighter1, fighter2]:
+			if f and f.get("net_local") == true:
+				return f
+		for f in [fighter1, fighter2]:
+			if f and int(f.get("player_number")) == want_pn:
+				return f
+		var nm = get_node_or_null("/root/NetworkManager")
+		if nm and not bool(nm.get("is_host")):
+			return fighter2
+		return fighter1
+	return fighter1
 func _atualizar_ability_bar() -> void:
-	if not ability_bar or not fighter1:
+	var lf = _get_local_fighter()
+	if not ability_bar or not lf:
 		return
 	if ability_bar.has_method("set_personagem"):
-		var p := str(fighter1.get("personagem")) if fighter1.get("personagem") != null else "mago"
+		var p := str(lf.get("personagem")) if lf.get("personagem") != null else "mago"
 		ability_bar.set_personagem(p)
 
 func _criar_player_hp_bar() -> void:
@@ -145,10 +163,11 @@ func _criar_player_hp_bar() -> void:
 	player_hp_bar.add_theme_stylebox_override("fill", fg)
 
 func _atualizar_player_hp() -> void:
-	if not player_hp_bar or not fighter1:
+	var lf = _get_local_fighter()
+	if not player_hp_bar or not lf:
 		return
-	var dano_atual := float(fighter1.call("get_dano_atual"))
-	var dano_max := float(fighter1.call("get_dano_max"))
+	var dano_atual := float(lf.call("get_dano_atual"))
+	var dano_max := float(lf.call("get_dano_max"))
 	if dano_max <= 0:
 		dano_max = 100.0
 	var vida_pct: float = clampf(100.0 - (dano_atual / dano_max) * 100.0, 0.0, 100.0)

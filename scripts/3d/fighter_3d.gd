@@ -39,6 +39,11 @@ var cooldowns: Dictionary = {"ataque": 0.0, "especial": 0.0, "cura": 0.0}
 var atacando: bool = false
 var direcao_facing: Vector3 = Vector3.FORWARD
 var _seq_ataque: int = 0
+
+# Online
+var net_local: bool = true
+var _net_pos_history: Array = [] # [{t:float, pos:Vector3}]
+const NET_HISTORY_MAX := 30
 var _air_jumps: int = 0
 var _dash_timer: float = 0.0
 var _dash_dir: Vector3 = Vector3.ZERO
@@ -311,9 +316,41 @@ func _process(_delta: float) -> void:
 	if player_number == 1:
 		RenderingServer.global_shader_parameter_set("posicao_jogador", global_position + Vector3(0, offset_altura_pes, 0))
 
+func _is_online_match() -> bool:
+	var gs = get_node_or_null("/root/GameSession")
+	return gs != null and bool(gs.get("modo_online"))
+
+func _is_net_authority() -> bool:
+	if not _is_online_match():
+		return true
+	return is_multiplayer_authority()
+
+func _record_net_pos() -> void:
+	_net_pos_history.append({"t": Time.get_ticks_msec() / 1000.0, "pos": global_position})
+	if _net_pos_history.size() > NET_HISTORY_MAX:
+		_net_pos_history.remove_at(0)
+
+func get_net_pos_at(t: float) -> Vector3:
+	if _net_pos_history.is_empty():
+		return global_position
+	var best: Vector3 = _net_pos_history[0].pos
+	for e in _net_pos_history:
+		if float(e.t) <= t:
+			best = e.pos
+		else:
+			break
+	return best
+
 func _physics_process(delta: float) -> void:
 	if not vivo:
 		bloqueando = false
+		return
+	_record_net_pos()
+	# Online: só a autoridade simula este fighter
+	if _is_online_match() and not _is_net_authority():
+		_atualizar_cooldowns(delta)
+		if em_stun > 0.0:
+			em_stun = max(0.0, em_stun - delta)
 		return
 	_atualizar_cooldowns(delta)
 	if em_stun > 0.0:
@@ -349,7 +386,7 @@ func _physics_process(delta: float) -> void:
 			if can_act:
 				wants_attack = _ai_attack
 				wants_special = _ai_special
-		else:
+		elif net_local:
 			input_dir = _ler_movimento()
 			wants_jump = _acao_just("jump")
 			wants_lock = _acao_just("lockon")
@@ -408,10 +445,16 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, target_vel.x, 40.0 * delta)
 		velocity.z = move_toward(velocity.z, target_vel.z, 40.0 * delta)
 	
-	# facing - mira pela câmera quando jogador local
+	# facing - mira pela câmera quando jogador local; CPU mira no alvo
 	var face_dir := Vector3.ZERO
 	var cam := get_viewport().get_camera_3d()
-	if not cpu and cam and cam.has_method("get_aim_direction"):
+	if cpu:
+		var alvo_face = _encontrar_alvo_proximo()
+		if alvo_face and is_instance_valid(alvo_face):
+			face_dir = alvo_face.global_position - global_position
+		elif move_vec.length() > 0.1:
+			face_dir = move_vec
+	elif cam and cam.has_method("get_aim_direction"):
 		face_dir = cam.get_aim_direction()
 	elif is_instance_valid(_lock_target) and _lock_target.is_inside_tree():
 		face_dir = _lock_target.global_position - global_position
@@ -651,6 +694,27 @@ func _disparar_projetil(especial: bool) -> void:
 	if "knockback_force" in proj:
 		proj.knockback_force = kb
 	_spawn_muzzle_fx(kind, spawn_pos, fire_dir, especial)
+	if _is_online_match() and is_multiplayer_authority():
+		rpc("rpc_spawn_projectile_visual", kind, spawn_pos, fire_dir, speed, max_dist, especial)
+
+@rpc("any_peer", "reliable")
+func rpc_spawn_projectile_visual(kind: String, spawn_pos: Vector3, fire_dir: Vector3, speed_v: float, max_dist: float, especial: bool) -> void:
+	var scene_path: String = PROJECTILE_SCENES.get(kind, PROJECTILE_SCENES.get("magic", ""))
+	var ps = load(scene_path)
+	if not (ps is PackedScene):
+		return
+	var proj = ps.instantiate()
+	proj.visual_only = true
+	var parent := get_tree().current_scene if get_tree().current_scene else get_parent()
+	parent.add_child(proj)
+	proj.global_position = spawn_pos
+	if proj.has_method("setup"):
+		proj.setup(fire_dir, 0, max_dist, self, especial)
+	if "speed" in proj:
+		proj.speed = speed_v
+	if "knockback_force" in proj:
+		proj.knockback_force = 0.0
+	_spawn_muzzle_fx(kind, spawn_pos, fire_dir, especial)
 
 func _ativar_hitbox(especial: bool) -> void:
 	if not _hitbox or not _hitbox_shape:
@@ -701,10 +765,16 @@ func _on_hitbox_area_entered(area: Area3D) -> void:
 func _aplicar_hit_alvo(alvo, dano: int, especial: bool) -> void:
 	if _hit_targets.has(alvo):
 		return
-	_hit_targets.append(alvo)
 	var to_target: Vector3 = alvo.global_position - global_position
 	to_target.y = 0
-	var dir := to_target.normalized() if to_target.length() > 0.001 else direcao_facing
+	var dist := to_target.length()
+	var tipo := "especial" if especial else "ataque"
+	if not _is_ranged_attack(tipo):
+		var max_reach := alcance_ataque * (1.35 if especial else 1.2)
+		if dist > max_reach:
+			return
+	_hit_targets.append(alvo)
+	var dir := to_target.normalized() if dist > 0.001 else direcao_facing
 	var acertou: bool = alvo.tomar_dano(dano, dir, 1.5 if especial else 1.0, especial)
 	if acertou and personagem == "guerreiro":
 		_play_sfx("warrior_special_hit" if especial else "warrior_hit", alvo.global_position)
@@ -794,6 +864,79 @@ func _encontrar_alvo_proximo():
 func tomar_dano(dano: int, knockback_dir: Vector3 = Vector3.FORWARD, forca: float = 1.0, especial: bool = false) -> bool:
 	if not vivo or em_stun > 0.0 or _dodge_invuln_timer > 0.0:
 		return false
+	if _is_online_match() and not multiplayer.is_server():
+		# Cliente pede ao servidor para validar/aplicar (servidor autoritativo)
+		rpc_id(1, "rpc_request_dano", dano, knockback_dir, forca, especial, Time.get_ticks_msec() / 1000.0)
+		return true # otimista para feedback local de quem bateu
+	return _aplicar_dano_autoritativo(dano, knockback_dir, forca, especial)
+
+@rpc("any_peer", "reliable")
+func rpc_request_dano(dano: int, knockback_dir: Vector3, forca: float, especial: bool, t_atacante: float) -> void:
+	if not multiplayer.is_server():
+		return
+	# Lag compensation simples: se o atacante tinha visão atrasada, aceita janela de tolerância
+	# (rewind completo de hurtbox pode ser adicionado depois; aqui validamos plausibilidade)
+	var now := Time.get_ticks_msec() / 1000.0
+	var dt: float = clamp(now - t_atacante, 0.0, 0.3)
+	# Tolerância de distância baseada em latência (evita vantagem do host por processar local)
+	var tol := 1.5 + dt * 6.0
+	var sender := multiplayer.get_remote_sender_id()
+	var atacante: Node3D = null
+	for f in get_tree().get_nodes_in_group("fighters_3d"):
+		if f is Node3D and f.get_multiplayer_authority() == sender:
+			atacante = f as Node3D
+			break
+	if atacante and is_instance_valid(atacante):
+		var dist: float = atacante.global_position.distance_to(global_position)
+		var max_reach := 16.0
+		if "projectile_max_distance" in atacante:
+			max_reach = max(max_reach, float(atacante.get("projectile_max_distance")) + 4.0)
+		if dist > max_reach + tol:
+			return # rejeita hit implausível
+	_aplicar_dano_autoritativo(dano, knockback_dir, forca, especial)
+	rpc("rpc_sync_dano", dano_atual, vivo, em_stun)
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_sync_dano(novo_dano: float, novo_vivo: bool, novo_stun: float) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if _is_online_match() and sender != 0 and sender != 1:
+		return
+	dano_atual = novo_dano
+	vivo = novo_vivo
+	em_stun = novo_stun
+	dano_alterado.emit(dano_atual, dano_max)
+
+@rpc("any_peer", "unreliable_ordered")
+func rpc_net_state(pos: Vector3, rot: Vector3, vel: Vector3, dano: float, is_vivo: bool, stun: float, atk: bool, facing: Vector3, anim_name: String = "") -> void:
+	if not _is_online_match():
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != get_multiplayer_authority():
+		return
+	if is_multiplayer_authority():
+		return
+	global_position = pos
+	rotation = rot
+	velocity = vel
+	if dano != dano_atual or is_vivo != vivo or stun != em_stun:
+		dano_atual = dano
+		vivo = is_vivo
+		em_stun = stun
+		dano_alterado.emit(dano_atual, dano_max)
+	atacando = atk
+	if facing.length() > 0.01:
+		direcao_facing = facing
+	if anim_name != "" and renderer:
+		var cur := ""
+		if renderer.has_method("get_current_animation"):
+			cur = str(renderer.get_current_animation())
+		if cur != anim_name:
+			if renderer.has_method("play_anim"):
+				renderer.play_anim(anim_name, true)
+
+func _aplicar_dano_autoritativo(dano: int, knockback_dir: Vector3, forca: float, especial: bool) -> bool:
+	if not vivo or em_stun > 0.0 or _dodge_invuln_timer > 0.0:
+		return false
 	# Bloqueio (guerreiro com escudo/RMB)
 	if bloqueando and personagem == "guerreiro":
 		knockback_dir.y = 0
@@ -835,6 +978,17 @@ func tomar_dano(dano: int, knockback_dir: Vector3 = Vector3.FORWARD, forca: floa
 	var cam = get_tree().get_first_node_in_group("camera_3d")
 	if cam and cam.has_method("add_trauma"):
 		cam.add_trauma(0.25 if forca >= 1.5 else 0.15)
+	# HP tradicional: morre ao chegar em 0 HP (dano_atual >= dano_max)
+	if dano_atual >= dano_max and vivo:
+		vivo = false
+		velocity = Vector3.ZERO
+		if _is_online_match() and multiplayer.is_server():
+			rpc("rpc_sync_dano", dano_atual, vivo, em_stun)
+		var vencedor := 2 if player_number == 1 else 1
+		round_vitoria.emit(vencedor)
+		return true
+	if _is_online_match() and multiplayer.is_server():
+		rpc("rpc_sync_dano", dano_atual, vivo, em_stun)
 	return true
 
 func curar(quantidade: int) -> void:
@@ -869,11 +1023,19 @@ func _atualizar_animacao_movimento(delta: float) -> void:
 	if atacando:
 		_step_timer = 0.0
 		return
+	if bloqueando:
+		_step_timer = 0.0
+		_tocar_anim("block")
+		return
 	var cur: String = str(renderer.get_current_animation())
+	var is_block_anim := cur == "Block" or cur == "Blocking" or cur == "block" or cur.contains("Block")
 	var blocking := ["attack","special","heal","hit","dodge","victory","defeat","1H_Melee_Attack_Chop","Spellcast_Shoot","Spellcast_Raise","Spellcast_Long","1H_Ranged_Shoot","2H_Ranged_Shoot","2H_Ranged_Shoot_Rapid","2H_Ranged_Aimed_Shoot","Hit_A","Dodge_Right","Death_A","Cheer","Use_Item"]
-	if cur in blocking or cur.contains("Attack") or cur.contains("Shoot") or cur.contains("Spellcast") or cur.contains("Hit") or cur.contains("Dodge") or cur.contains("Use_Item"):
+	if not is_block_anim and (cur in blocking or cur.contains("Attack") or cur.contains("Shoot") or cur.contains("Spellcast") or cur.contains("Hit") or cur.contains("Dodge") or cur.contains("Use_Item")):
 		_step_timer = 0.0
 		return
+	if is_block_anim and not bloqueando:
+		# sai do block para idle/run abaixo
+		pass
 	if not is_on_floor():
 		_step_timer = 0.0
 		_tocar_anim("fall" if velocity.y < -0.5 else "jump")
@@ -1039,13 +1201,27 @@ func _atualizar_ia(delta: float) -> void:
 	if ranged:
 		var pref_dist: float = _get_attack_range_for("ataque") * 0.65
 		var keep_away: float = 3.5
+		var pos2 := Vector2(global_position.x, global_position.z)
+		var ring_limit := 22.0
+		var am = get_tree().get_first_node_in_group("arena_manager")
+		if am and am.get("ring_out_radius") != null:
+			ring_limit = float(am.get("ring_out_radius"))
+		var near_edge := pos2.length() > (ring_limit - 3.5)
+		var recuo := -dir_xz
+		var recuaria_para_fora := (pos2 + Vector2(recuo.x, recuo.z) * 2.0).length() > (ring_limit - 1.5)
 		if dist > pref_dist + 1.0:
 			move_world = dir_xz * 0.8 + strafe_dir * 0.35 * strafe_sign
 		elif dist < keep_away:
-			move_world = -dir_xz * 0.9 + strafe_dir * 0.45 * strafe_sign
+			if near_edge or recuaria_para_fora:
+				# não foge infinito para fora da arena
+				move_world = strafe_dir * 0.8 * strafe_sign
+				if dist < 2.0:
+					move_world += dir_xz * 0.35
+			else:
+				move_world = -dir_xz * 0.9 + strafe_dir * 0.45 * strafe_sign
 		else:
 			move_world = strafe_dir * 0.55 * strafe_sign
-			if alvo_atacando:
+			if alvo_atacando and not near_edge:
 				move_world += -dir_xz * 0.25
 	else:
 		if dist > 3.0:
@@ -1066,33 +1242,30 @@ func _atualizar_ia(delta: float) -> void:
 	else:
 		_ai_move = Vector2(move_world.x, move_world.z)
 
-	if _ai_timer > 0:
-		return
-	_ai_timer = randf_range(0.18, 0.35)
+	var pode_decidir := _ai_timer <= 0.0
+	if pode_decidir:
+		_ai_timer = randf_range(0.18, 0.35)
 
 	var facing_dot := direcao_facing.dot(dir_xz)
 	if ranged:
 		var atk_range := _get_attack_range_for("ataque")
 		var sp_range := _get_attack_range_for("especial")
-		if dist <= atk_range and facing_dot > 0.55:
-			if dist <= sp_range and alvo_stun > 0.0 and pode_atacar("especial") and randf() < 0.5:
+		if dist <= atk_range and facing_dot > 0.35:
+			# Opção B: tenta atacar de forma consistente quando em alcance
+			if dist <= sp_range and alvo_stun > 0.0 and pode_atacar("especial") and (pode_decidir or randf() < 0.15):
 				_ai_special = true
-			elif dist <= sp_range and pode_atacar("especial") and randf() < 0.2:
+			elif dist <= sp_range and pode_atacar("especial") and pode_decidir and randf() < 0.2:
 				_ai_special = true
-			elif pode_atacar("ataque") and randf() < 0.75:
+			elif pode_atacar("ataque"):
 				_ai_attack = true
-		# recuo de pânico se muito perto
-		if dist < 2.2 and pode_atacar("dodge"):
-			pass
 	else:
-		if dist < 2.6:
-			if facing_dot > 0.4:
-				if alvo_stun > 0.0 and pode_atacar("especial") and randf() < 0.55:
-					_ai_special = true
-				elif pode_atacar("especial") and randf() < 0.25:
-					_ai_special = true
-				elif pode_atacar("ataque") and randf() < 0.8:
-					_ai_attack = true
+		if dist < 2.8 and facing_dot > 0.25:
+			if alvo_stun > 0.0 and pode_atacar("especial") and (pode_decidir or randf() < 0.2):
+				_ai_special = true
+			elif pode_atacar("especial") and pode_decidir and randf() < 0.25:
+				_ai_special = true
+			elif pode_atacar("ataque"):
+				_ai_attack = true
 
 	# salto defensivo/ofensivo simples
 	if is_on_floor() and dist > 4.5 and randf() < 0.08:
@@ -1105,6 +1278,19 @@ func get_vivo() -> bool: return vivo
 func set_vivo(v: bool) -> void:
 	vivo = v
 	if not vivo: velocity = Vector3.ZERO
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_respawn(pos: Vector3) -> void:
+	if _is_online_match() and not is_multiplayer_authority():
+		return
+	global_position = pos
+	velocity = Vector3.ZERO
+	dano_atual = 0.0
+	vivo = true
+	em_stun = 0.0
+	atacando = false
+	_seq_ataque += 1
+	dano_alterado.emit(dano_atual, dano_max)
 func get_player_number() -> int: return player_number
 func set_player_number(n: int) -> void: player_number = n
 func get_personagem() -> String: return personagem

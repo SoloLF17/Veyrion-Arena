@@ -5,7 +5,7 @@ class_name CharacterPreview3D
 ## Usa CharacterRenderer3D para carregar o GLB e tocar animações.
 
 @export var personagem: String = "guerreiro"
-@export var auto_rotate: bool = true
+@export var auto_rotate: bool = false
 @export var rotate_speed: float = 0.6
 @export var camera_distance: float = 3.8
 @export var camera_height: float = 1.15
@@ -23,6 +23,7 @@ var _viewport: SubViewport
 var _pivot: Node3D
 var _renderer: Node3D
 var _camera: Camera3D
+var _last_anim: String = "attack"
 
 func _ready() -> void:
 	stretch = true
@@ -124,8 +125,8 @@ func set_character(p: String) -> void:
 		if "character_scale" in _renderer:
 			_renderer.character_scale = model_scale
 		_renderer.call("set_model", path)
-		if _renderer.has_method("play_anim"):
-			_renderer.call("play_anim", "idle", true)
+		_connect_renderer_signals()
+		play_anim("attack")
 
 func _ensure_renderer() -> void:
 	if _renderer and is_instance_valid(_renderer):
@@ -133,8 +134,23 @@ func _ensure_renderer() -> void:
 	_build_scene()
 
 func play_anim(anim: String) -> void:
+	_last_anim = anim
+	_connect_renderer_signals()
 	if _renderer and _renderer.has_method("play_anim"):
 		_renderer.call("play_anim", anim, true)
+
+func _connect_renderer_signals() -> void:
+	if not _renderer:
+		return
+	if _renderer.has_signal("animation_finished") and not _renderer.animation_finished.is_connected(_on_preview_anim_finished):
+		_renderer.animation_finished.connect(_on_preview_anim_finished)
+
+func _on_preview_anim_finished(_anim_name: String) -> void:
+	# Menus: loop de ataque; vitória: loop comemoração; derrota: mantém queda
+	if _last_anim in ["attack", "especial", "victory"]:
+		if _renderer and _renderer.has_method("play_anim"):
+			_renderer.call("play_anim", _last_anim, true)
+	# "defeat" (Death_A) não repete - mantém no final
 
 func _process(delta: float) -> void:
 	if auto_rotate and _pivot and is_visible_in_tree():

@@ -18,6 +18,7 @@ config/features=PackedStringArray("4.7")
 
 ConfigLoader="*res://scripts/config_loader.gd"
 GameSession="*res://scripts/game_session.gd"
+NetworkManager="*res://scripts/net/network_manager.gd"
 PulseLiteUI="*res://addons/pulselite_ui/PulseLiteUI.gd"
 ControllerIcons="*res://addons/controller_icons/ControllerIcons.gd"
 MusicManager="*res://scripts/music_manager.gd"

@@ -23,7 +23,7 @@ func _ready() -> void:
 	UIStyle.style_button(btn_1p, true, UIStyle.COL_ACCENT)
 	btn_1p.text = "⚔  JOGAR 1P"
 	UIStyle.style_button(btn_2p, true, UIStyle.COL_ACCENT2)
-	btn_2p.text = "⚔  JOGAR 2P"
+	btn_2p.text = "🌐  1V1 ONLINE"
 	UIStyle.style_button(btn_opcoes, false, UIStyle.COL_ACCENT)
 	btn_opcoes.text = "⚙  CONFIGURAÇÕES"
 	UIStyle.style_button(btn_sair, false, UIStyle.COL_DANGER)
@@ -33,8 +33,8 @@ func _ready() -> void:
 		if b:
 			UIStyle.wire_button_animations(b)
 
-	btn_1p.pressed.connect(func(): _iniciar(false))
-	btn_2p.pressed.connect(func(): _iniciar(true))
+	btn_1p.pressed.connect(func(): _iniciar_1p())
+	btn_2p.pressed.connect(func(): _iniciar_online())
 	btn_opcoes.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/opcoes.tscn"))
 	btn_sair.pressed.connect(func(): get_tree().quit())
 	btn_1p.grab_focus()
@@ -42,9 +42,16 @@ func _ready() -> void:
 	_refresh_toggles()
 	_animate_in()
 
-func _iniciar(dois_jogadores: bool) -> void:
-	GameSession.modo_1_jogador = not dois_jogadores
+func _iniciar_1p() -> void:
+	GameSession.modo_1_jogador = true
+	GameSession.modo_online = false
+	NetworkManager.reset_connection()
 	get_tree().change_scene_to_file("res://scenes/nomes.tscn")
+
+func _iniciar_online() -> void:
+	GameSession.modo_1_jogador = false
+	GameSession.modo_online = true
+	get_tree().change_scene_to_file("res://scenes/lobby.tscn")
 
 func _refresh_toggles() -> void:
 	pass

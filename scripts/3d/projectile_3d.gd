@@ -20,6 +20,7 @@ var owner_fighter: Node = null
 var _traveled: float = 0.0
 var _active: bool = true
 var _velocity_y: float = 0.0
+var visual_only: bool = false
 
 @onready var _visual: Node3D = get_node_or_null("Visual")
 @onready var _anim: AnimationPlayer = get_node_or_null("AnimationPlayer")
@@ -101,6 +102,9 @@ func _hit_fighter(alvo: Node) -> void:
 	if not _active:
 		return
 	_active = false
+	if visual_only:
+		_impact(true)
+		return
 	var dir := direction
 	dir.y = 0
 	if dir.length() < 0.01:

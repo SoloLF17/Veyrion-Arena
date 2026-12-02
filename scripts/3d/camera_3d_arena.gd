@@ -161,6 +161,19 @@ func get_aim_point(max_dist: float = 100.0, exclude: Array = []) -> Vector3:
 	return to
 
 func _get_target() -> Node3D:
+	var gs = get_node_or_null("/root/GameSession")
+	if gs and bool(gs.get("modo_online")):
+		var my_is_host := true
+		var nm = get_node_or_null("/root/NetworkManager")
+		if nm:
+			my_is_host = bool(nm.get("is_host"))
+		var want_pn := 1 if my_is_host else 2
+		for n in get_tree().get_nodes_in_group("fighters_3d"):
+			if n.get("player_number") == want_pn:
+				return n
+		for n in get_tree().get_nodes_in_group("fighters_3d"):
+			if n.get("net_local") == true:
+				return n
 	# Prioriza P1 (jogador local)
 	for n in get_tree().get_nodes_in_group("fighters_3d"):
 		if n.get("player_number") == 1 and n.get("cpu") == false:

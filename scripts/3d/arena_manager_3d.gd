@@ -56,9 +56,86 @@ func _ready() -> void:
 		ring_out_radius = float(stage_manager_3d.get_ring_out_radius())
 	_conectar_pause()
 	_estilizar_pause()
+	_setup_online()
 	_iniciar_arena()
 
 
+
+func _setup_online() -> void:
+	var gs = get_node_or_null("/root/GameSession")
+	if not gs or not gs.modo_online:
+		return
+	# Em online: p2 nunca é CPU
+	if fighter2 and fighter2.has_method("set_cpu"):
+		fighter2.set_cpu(false)
+	# Autoridade: host controla fighter1, cliente controla fighter2
+	var my_id := multiplayer.get_unique_id()
+	var client_id := _get_client_peer_id()
+	if client_id <= 1 and my_id != 1:
+		client_id = my_id
+	if fighter1:
+		fighter1.set_multiplayer_authority(1)
+	if fighter2 and client_id > 1:
+		fighter2.set_multiplayer_authority(client_id)
+	# Desabilita input local no fighter que não é nosso
+	if fighter1:
+		fighter1.set("net_local", my_id == 1)
+		if my_id == 1:
+			fighter1.input_prefix = "p1"
+	if fighter2:
+		var f2_local := my_id == client_id and client_id > 1
+		fighter2.set("net_local", f2_local)
+		if f2_local:
+			fighter2.input_prefix = "p1" # cliente usa controles locais
+	# Sincronização de estado
+	_ensure_fighter_sync(fighter1)
+	_ensure_fighter_sync(fighter2)
+	# HUD: esconder controles do jogador remoto? manter simples
+	if not multiplayer.peer_disconnected.is_connected(_on_net_peer_disconnected):
+		multiplayer.peer_disconnected.connect(_on_net_peer_disconnected)
+	if not multiplayer.server_disconnected.is_connected(_on_net_server_disconnected):
+		multiplayer.server_disconnected.connect(_on_net_server_disconnected)
+
+func _ensure_fighter_sync(_f: Node) -> void:
+	# Sync manual via RPC (evita MultiplayerSynchronizer/cache issues no MVP)
+	pass
+
+func _on_net_peer_disconnected(_id: int) -> void:
+	if not is_inside_tree(): return
+	var gs = get_node_or_null("/root/GameSession")
+	var nm = get_node_or_null("/root/NetworkManager")
+	var sou_host := nm != null and bool(nm.get("is_host"))
+	if gs and bool(gs.get("modo_online")) and sou_host:
+		# Cliente saiu: somente o boneco dele sai; host permanece
+		if fighter2 and is_instance_valid(fighter2):
+			fighter2.vivo = false
+			fighter2.visible = false
+			fighter2.set_physics_process(false)
+			fighter2.global_position = Vector3(0, -100, 0)
+		# encerra partida dando vitória ao host
+		stocks_jogador2 = 0
+		_aplicar_stocks()
+		_mostrar_vitoria()
+		return
+	# fallback (ex: caso inesperado)
+	if gs: gs.modo_online = false
+	if nm: nm.reset_connection()
+	get_tree().change_scene_to_file("res://scenes/menu.tscn")
+
+func _on_net_server_disconnected() -> void:
+	if not is_inside_tree(): return
+	var gs = get_node_or_null("/root/GameSession")
+	if gs: gs.modo_online = false
+	if get_node_or_null("/root/NetworkManager"):
+		get_node("/root/NetworkManager").reset_connection()
+	get_tree().change_scene_to_file("res://scenes/menu.tscn")
+
+func _get_client_peer_id() -> int:
+	var peers := multiplayer.get_peers()
+	for p in peers:
+		if p != 1:
+			return p
+	return 0
 
 func _estilizar_pause() -> void:
 	if pause_panel and pause_panel is PanelContainer:
@@ -155,21 +232,56 @@ func _spawn_fighter(f, num: int, prefix: String, pers: String, cpu: bool, pos: V
 		f.round_vitoria.connect(registrar_vitoria)
 
 func registrar_vitoria(jogador: int) -> void:
+	if _is_online() and not multiplayer.is_server():
+		return
 	if jogador == 1:
 		stocks_jogador2 -= 1
-		if fighter2: fighter2.set_stocks(stocks_jogador2)
 	else:
 		stocks_jogador1 -= 1
-		if fighter1: fighter1.set_stocks(stocks_jogador1)
-	if stocks_jogador1 <= 0 or stocks_jogador2 <= 0:
-		_mostrar_vitoria()
+	if _is_online():
+		rpc("rpc_sync_stocks", stocks_jogador1, stocks_jogador2)
+		if stocks_jogador1 <= 0 or stocks_jogador2 <= 0:
+			rpc("rpc_mostrar_vitoria")
+		else:
+			rpc("rpc_respawn_loser", jogador)
 	else:
-		_respawn_loser(jogador)
+		_aplicar_stocks()
+		if stocks_jogador1 <= 0 or stocks_jogador2 <= 0:
+			_mostrar_vitoria()
+		else:
+			_respawn_loser(jogador)
+
+@rpc("authority", "call_local", "reliable")
+func rpc_sync_stocks(s1: int, s2: int) -> void:
+	stocks_jogador1 = s1
+	stocks_jogador2 = s2
+	_aplicar_stocks()
+
+func _aplicar_stocks() -> void:
+	if fighter1: fighter1.set_stocks(stocks_jogador1)
+	if fighter2: fighter2.set_stocks(stocks_jogador2)
+
+@rpc("authority", "call_local", "reliable")
+func rpc_respawn_loser(vencedor: int) -> void:
+	_respawn_loser(vencedor)
 
 func _respawn_loser(vencedor: int) -> void:
 	var loser = fighter2 if vencedor == 1 else fighter1
 	var pos := Vector3(3, 2.0, 0) if vencedor == 1 else Vector3(-3, 2.0, 0)
-	if loser:
+	if not loser:
+		return
+	if _is_online():
+		if loser.has_method("rpc_respawn"):
+			loser.rpc("rpc_respawn", pos)
+		else:
+			loser.global_position = pos
+			loser.velocity = Vector3.ZERO
+			loser.dano_atual = 0.0
+			loser.vivo = true
+			loser.em_stun = 0.0
+			loser.atacando = false
+			loser.dano_alterado.emit(loser.dano_atual, loser.dano_max)
+	else:
 		loser.global_position = pos
 		loser.velocity = Vector3.ZERO
 		loser.dano_atual = 0.0
@@ -177,6 +289,10 @@ func _respawn_loser(vencedor: int) -> void:
 		loser.em_stun = 0.0
 		loser.atacando = false
 		loser.dano_alterado.emit(loser.dano_atual, loser.dano_max)
+
+@rpc("authority", "call_local", "reliable")
+func rpc_mostrar_vitoria() -> void:
+	_mostrar_vitoria()
 
 func _mostrar_vitoria() -> void:
 	estado_atual = GameState.VITORIA
@@ -203,11 +319,37 @@ func _esconder_pause() -> void:
 	if pause_overlay: pause_overlay.visible = false
 	_set_mouse_capture(true)
 
+func _set_pause_state(paused: bool) -> void:
+	if paused:
+		if estado_atual == GameState.ARENA:
+			estado_atual = GameState.PAUSA
+			_mostrar_pause()
+	else:
+		if estado_atual == GameState.PAUSA:
+			estado_atual = GameState.ARENA
+			_esconder_pause()
+			for f in [fighter1, fighter2]:
+				if f and f.vivo: f.set_physics_process(true)
+
+@rpc("any_peer", "call_local", "reliable")
+func rpc_set_pause(paused: bool) -> void:
+	if _is_online():
+		# em online, aceita pausa/despausa de qualquer peer (1v1)
+		pass
+	_set_pause_state(paused)
+
+func _toggle_pause() -> void:
+	var want_pause := estado_atual == GameState.ARENA
+	if _is_online():
+		rpc("rpc_set_pause", want_pause)
+	else:
+		_set_pause_state(want_pause)
+
 func _on_btn_continuar() -> void:
-	estado_atual = GameState.ARENA
-	_esconder_pause()
-	for f in [fighter1, fighter2]:
-		if f and f.vivo: f.set_physics_process(true)
+	if _is_online():
+		rpc("rpc_set_pause", false)
+	else:
+		_set_pause_state(false)
 
 func _on_btn_opcoes() -> void:
 	if _options_instance and is_instance_valid(_options_instance):
@@ -254,6 +396,18 @@ func _fechar_opcoes_pause() -> void:
 func _on_btn_menu() -> void:
 	GameSession.pause_overlay_mode = false
 	_set_mouse_capture(false)
+	var gs = get_node_or_null("/root/GameSession")
+	var nm = get_node_or_null("/root/NetworkManager")
+	if gs and bool(gs.get("modo_online")) and nm:
+		# Host saindo fecha a sala; cliente saindo apenas se desconecta
+		if bool(nm.get("is_host")):
+			nm.reset_connection()
+			gs.modo_online = false
+		else:
+			nm.reset_connection()
+			gs.modo_online = false
+		get_tree().change_scene_to_file("res://scenes/menu.tscn")
+		return
 	get_tree().change_scene_to_file("res://scenes/menu.tscn")
 
 func _physics_process(_delta: float) -> void:
@@ -265,9 +419,31 @@ func _physics_process(_delta: float) -> void:
 		return
 	for f in [fighter1, fighter2]:
 		if f: f.set_physics_process(true)
+	_net_sync_state()
 	_check_ring_out()
 
+func _net_sync_state() -> void:
+	if not _is_online():
+		return
+	for f in [fighter1, fighter2]:
+		if not f or not is_instance_valid(f):
+			continue
+		if not f.is_multiplayer_authority():
+			continue
+		if f.has_method("rpc_net_state"):
+			var anim_name := ""
+			var rend = f.get("renderer") if f.get("renderer") != null else f.get_node_or_null("CharacterRenderer3D")
+			if rend and rend.has_method("get_current_animation"):
+				anim_name = str(rend.get_current_animation())
+			f.rpc("rpc_net_state", f.global_position, f.rotation, f.velocity, f.dano_atual, f.vivo, f.em_stun, f.atacando, f.direcao_facing, anim_name)
+
+func _is_online() -> bool:
+	var gs = get_node_or_null("/root/GameSession")
+	return gs != null and bool(gs.get("modo_online"))
+
 func _check_ring_out() -> void:
+	if _is_online() and not multiplayer.is_server():
+		return
 	var fighters = [fighter1, fighter2]
 	for i in range(fighters.size()):
 		var f = fighters[i]
@@ -289,8 +465,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().change_scene_to_file("res://scenes/menu.tscn")
 	if event.is_action_pressed("ui_cancel"):
 		if estado_atual == GameState.ARENA:
-			estado_atual = GameState.PAUSA
-			_mostrar_pause()
+			_toggle_pause()
 		elif estado_atual == GameState.PAUSA:
 			if _options_instance and is_instance_valid(_options_instance):
 				_fechar_opcoes_pause()
@@ -300,16 +475,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				if btn_continuar:
 					btn_continuar.grab_focus()
 				return
-			estado_atual = GameState.ARENA
-			_esconder_pause()
-			for f in [fighter1, fighter2]:
-				if f and f.vivo: f.set_physics_process(true)
+			_toggle_pause()
 	if estado_atual == GameState.PAUSA and event.is_action_pressed("ui_accept"):
 		if _options_instance and is_instance_valid(_options_instance):
 			return
-		GameSession.pause_overlay_mode = false
-		_set_mouse_capture(false)
-		get_tree().change_scene_to_file("res://scenes/menu.tscn")
+		# sair para menu (atalho). No online, usa fluxo de saída adequado.
+		_on_btn_menu()
 func _play_sfx_global(path: String, volume_db: float = 0.0) -> void:
 	if path == "" or not ResourceLoader.exists(path):
 		return

@@ -43,12 +43,53 @@ func set_model(model_path: String) -> void:
 	add_child(root)
 	_model_root = root
 	_anim_player = _find_anim_player(root)
+	_setup_equipment(model_path)
 	if _anim_player:
 		if not _anim_player.animation_finished.is_connected(_on_anim_finished):
 			_anim_player.animation_finished.connect(_on_anim_finished)
 		if not _anim_player.is_inside_tree():
 			_anim_player.autoplay = ""
 		play_anim("idle")
+
+func _setup_equipment(model_path: String) -> void:
+	if not _model_root:
+		return
+	var lower := model_path.to_lower()
+	# Esconde todos os equipamentos conhecidos e depois habilita o conjunto certo
+	var all_equip := [
+		"1H_Sword","2H_Sword","1H_Sword_Offhand","2H_Sword_Offhand",
+		"Badge_Shield","Rectangle_Shield","Round_Shield","Spike_Shield",
+		"1H_Wand","2H_Staff","Spellbook","Spellbook_open",
+		"1H_Dagger","2H_Bow","2H_Crossbow","Quiver","Knife","Knife_Offhand",
+		"1H_Axe","2H_Axe","1H_Axe_Offhand",
+	]
+	for n in all_equip:
+		_set_node_visible_by_name(n, false)
+	if "knight" in lower:
+		_set_node_visible_by_name("1H_Sword", true)
+		_set_node_visible_by_name("Rectangle_Shield", true)
+	elif "mage" in lower:
+		_set_node_visible_by_name("1H_Wand", true)
+		_set_node_visible_by_name("Spellbook", true)
+	elif "rogue" in lower:
+		_set_node_visible_by_name("1H_Dagger", true)
+		_set_node_visible_by_name("Knife_Offhand", true)
+	elif "barbarian" in lower:
+		_set_node_visible_by_name("1H_Axe", true)
+
+func _set_node_visible_by_name(node_name: String, visible: bool) -> void:
+	var n := _find_node_by_name(_model_root, node_name)
+	if n and n is Node3D:
+		n.visible = visible
+
+func _find_node_by_name(root: Node, node_name: String) -> Node:
+	if root.name == node_name:
+		return root
+	for c in root.get_children():
+		var found := _find_node_by_name(c, node_name)
+		if found:
+			return found
+	return null
 
 func _find_anim_player(node: Node) -> AnimationPlayer:
 	if node is AnimationPlayer:
@@ -98,6 +139,8 @@ func resolve_anim_name(anim_key: String) -> String:
 		"1H_Ranged_Shoot": ["2H_Ranged_Shoot", "Spellcast_Shoot", "1H_Melee_Attack_Chop"],
 		"Spellcast_Long": ["Spellcast_Shoot", "Spellcast_Raise"],
 		"Spellcast_Shoot": ["Spellcast_Long", "Spellcast_Raise"],
+		"Block": ["Blocking", "1H_Melee_Attack_Chop"],
+		"Blocking": ["Block"],
 	}
 	for fb in fallbacks.get(anim_key, []):
 		if _anim_player.has_animation(fb):

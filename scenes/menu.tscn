@@ -58,7 +58,7 @@ text = "JOGAR 1P"
 
 [node name="Btn2P" type="Button" parent="NavPanel/Margin/VBox"]
 layout_mode = 2
-text = "JOGAR 2P"
+text = "1V1 ONLINE"
 
 [node name="BtnOpcoes" type="Button" parent="NavPanel/Margin/VBox"]
 layout_mode = 2
